@@ -16,6 +16,7 @@ const CHAT_API_URL = '/api/chat';
 // Cache the important page elements once so event handlers can update them.
 const sidebar = document.querySelector('#sidebar');
 const historyEl = document.querySelector('#chatHistory');
+const chatSearchInput = document.querySelector('#chatSearch');
 const welcome = document.querySelector('#welcome');
 const messagesEl = document.querySelector('#messages');
 const composerWrap = document.querySelector('#composerWrap');
@@ -190,15 +191,24 @@ function renderHistory() {
   // Recreate the sidebar buttons from current chat state. Each button switches
   // the active conversation without deleting or changing other chats.
   historyEl.replaceChildren();
-  if (chats.length === 0) {
+  const searchTerm = chatSearchInput.value.trim().toLowerCase();
+
+  const visibleChats = chats.filter((chat) => {
+    const title = chat.title || MODES[chat.mode].label;
+    return title.toLowerCase().includes(searchTerm);
+  });
+
+  if (visibleChats.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'history-empty';
-    empty.textContent = 'Your new conversations will appear here.';
+    empty.textContent = searchTerm
+  ? 'No matching conversations found.'
+  : 'Your new conversations will appear here.';
     historyEl.append(empty);
     return;
   }
 
-  for (const chat of chats) {
+  for (const chat of visibleChats) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `history-item${chat.id === activeChatId ? ' active' : ''}`;
@@ -333,6 +343,7 @@ function closeMobileSidebar() {
 
 // Wire the page controls to their behaviors. Mode buttons pass their
 // data-mode value (blog_post/facebook/instagram/linkedin) to createChat().
+chatSearchInput.addEventListener('input', renderHistory);
 document.querySelector('#newChatButton').addEventListener('click', (event) => openModePicker(event.currentTarget));
 document.querySelector('#welcomeStart').addEventListener('click', (event) => openModePicker(event.currentTarget));
 document.querySelectorAll('[data-mode]').forEach((button) => {
