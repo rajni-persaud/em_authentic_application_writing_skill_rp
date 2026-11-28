@@ -35,7 +35,12 @@ button:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px sol
 body.modal-open { overflow: hidden; }
 
 /* Desktop frame: fixed-width history sidebar beside a flexible chat pane. */
-.app-shell { display: flex; min-height: 100vh; }
+.app-shell {
+  display: flex;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
 .sidebar {
   width: 264px;
   flex: 0 0 264px;
@@ -44,6 +49,9 @@ body.modal-open { overflow: hidden; }
   padding: 22px 14px 16px;
   background: var(--sidebar);
   border-right: 1px solid #eceae5;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
 }
 .sidebar-top { display: flex; align-items: center; justify-content: space-between; padding: 0 7px 25px; }
 .brand { display: inline-flex; gap: 10px; align-items: center; color: inherit; text-decoration: none; }
@@ -65,7 +73,15 @@ body.modal-open { overflow: hidden; }
 .new-chat-button svg { width: 18px; height: 18px; color: var(--accent); }
 .plus-key { margin-left: auto; color: var(--soft); font-size: 19px; font-weight: 400; }
 .history-heading { margin: 29px 10px 9px; color: var(--soft); font-size: 10px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; }
-.chat-history { display: flex; flex-direction: column; gap: 3px; overflow: auto; }
+.chat-history {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
 .history-item { display: flex; align-items: center; width: 100%; min-width: 0; padding: 10px; border: 0; border-radius: 9px; background: transparent; color: #595a55; text-align: left; cursor: pointer; font-size: 12px; }
 .history-item:hover { background: rgb(255 255 255 / 68%); }
 .history-item.active { background: #e8e6e0; color: var(--ink); }
@@ -77,13 +93,13 @@ body.modal-open { overflow: hidden; }
 .sidebar-footer p { margin: 8px 0 0; color: #969791; font-size: 10px; line-height: 1.5; }
 
 /* Main chat layout: header at top, conversation in the middle, composer at bottom. */
-.main-panel { position: relative; display: flex; flex: 1; min-width: 0; min-height: 100vh; flex-direction: column; }
+.main-panel { position: relative; display: flex; flex: 1; min-width: 0; min-height: 100vh; flex-direction: column; height: 100vh; min-height: 0; overflow: hidden;}
 .topbar { display: flex; height: 61px; flex: 0 0 61px; align-items: center; justify-content: space-between; padding: 0 28px; }
 .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
 .menu-button, .mobile-brand { display: none; }
 .preview-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; color: #767771; font-size: 10px; font-weight: 600; }
 .preview-pill span { width: 6px; height: 6px; border-radius: 50%; background: #d0a868; }
-.conversation { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 24px 28px 4px; overflow: auto; }
+.conversation { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 24px 28px 4px; overflow: auto; min-height: 0;}
 .welcome { width: min(100%, 620px); margin: auto; padding: 30px 0 55px; text-align: center; animation: rise-in .45s ease both; }
 .welcome-symbol { display: grid; width: 62px; height: 62px; place-items: center; margin: 0 auto 23px; border: 1px solid #e1e8e1; border-radius: 21px; background: #edf2ec; color: var(--accent); transform: rotate(-3deg); }
 .welcome-symbol svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
