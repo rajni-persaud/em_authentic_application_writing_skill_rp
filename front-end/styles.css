@@ -111,6 +111,20 @@ body.modal-open { overflow: hidden; }
 .history-item:hover { background: rgb(255 255 255 / 68%); }
 .history-item.active { background: #e8e6e0; color: var(--ink); }
 .history-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-rename-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid #2684d9;
+  border-radius: 7px;
+  outline: none;
+  background: white;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  box-shadow: 0 0 0 2px rgb(38 132 217 / 12%);
+}
 .history-row {
   position: relative;
   display: flex;

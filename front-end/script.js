@@ -150,10 +150,69 @@ function getActiveChat() {
 function updateChatTitle(chat) {
   // Use the first user message as a compact sidebar title; this is display
   // text only and does not alter the message sent to the model.
+  // Do not overwrite a title that the user has manually renamed.
+  if (chat.titleManuallyEdited) return;
   const firstUserMessage = chat.messages.find((message) => message.role === 'user');
   if (!firstUserMessage) return;
   const plain = firstUserMessage.content.replace(/\s+/g, ' ').trim();
   chat.title = plain.length > 30 ? `${plain.slice(0, 30).trimEnd()}…` : plain;
+}
+function startChatRename(chat, titleButton) {
+  // Create an editable field using the current conversation title.
+  const input = document.createElement('input');
+
+  input.type = 'text';
+  input.className = 'history-rename-input';
+  input.value = chat.title || MODES[chat.mode].label;
+  input.maxLength = 80;
+  input.setAttribute('aria-label', 'Rename conversation');
+
+  // Replace the title button with the editable input.
+  titleButton.replaceWith(input);
+
+  input.focus();
+  input.select();
+
+  let finished = false;
+
+  function finishRename(save) {
+    if (finished) return;
+
+    finished = true;
+
+    if (save) {
+      const newTitle = input.value.trim();
+
+      // Only save if the title is not empty.
+      if (newTitle) {
+        chat.title = newTitle;
+        chat.titleManuallyEdited = true;
+        persistChats();
+      }
+    }
+
+    // Refresh the sidebar to display the updated title.
+    renderHistory();
+  }
+
+  // Enter saves the new title.
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      finishRename(true);
+    }
+
+    // Escape cancels the rename.
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      finishRename(false);
+    }
+  });
+
+  // Clicking outside saves the new title.
+  input.addEventListener('blur', () => {
+    finishRename(true);
+  });
 }
 
 function appendMessage(role, content) {
@@ -275,6 +334,16 @@ function renderHistory() {
       menuItem.className = `chat-dropdown-item${item.action === 'delete' ? ' delete-item' : ''}`;
       menuItem.innerHTML = `${item.icon}<span>${item.label}</span>`;
       menuItem.dataset.action = item.action;
+
+      // Handle the Rename menu option.
+      menuItem.addEventListener('click', () => {
+        if (item.action === 'rename') {
+          dropdown.hidden = true;
+          menuButton.setAttribute('aria-expanded', 'false');
+
+          startChatRename(chat, button);
+        }
+      });
 
       dropdown.append(menuItem);
     });
