@@ -209,21 +209,127 @@ function renderHistory() {
   }
 
   for (const chat of visibleChats) {
+    // Create a container for the chat and its menu.
+    const chatRow = document.createElement('div');
+    chatRow.className = 'history-row';
+
+    // Create the conversation title button.
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `history-item${chat.id === activeChatId ? ' active' : ''}`;
     button.title = `${MODES[chat.mode].label}: ${chat.title}`;
     button.setAttribute('aria-current', chat.id === activeChatId ? 'page' : 'false');
+
     const label = document.createElement('span');
     label.textContent = chat.title || MODES[chat.mode].label;
+
     button.append(label);
+
+    // Keep the existing conversation selection behavior.
     button.addEventListener('click', () => {
       activeChatId = chat.id;
       render();
       closeMobileSidebar();
       messageInput.focus();
     });
-    historyEl.append(button);
+
+    // Create the three-dot menu button.
+    const menuButton = document.createElement('button');
+    menuButton.type = 'button';
+    menuButton.className = 'chat-menu-button';
+    menuButton.textContent = '⋯';
+    menuButton.setAttribute('aria-label', `Options for ${chat.title}`);
+    menuButton.setAttribute('aria-expanded', 'false');
+
+    // Create the dropdown menu.
+    const dropdown = document.createElement('div');
+    dropdown.className = 'chat-dropdown';
+    dropdown.hidden = true;
+
+    const menuItems = [
+    {
+      action: 'pin',
+      label: 'Pin chat',
+      icon: '<svg viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-4 4v5l-2 2-2-7-6-6 2-2 6 6 7 2 2-2h-5l-4-4z"/></svg>'
+    },
+    {
+      action: 'rename',
+      label: 'Rename',
+      icon: '<svg viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4z"/></svg>'
+    },
+    {
+      action: 'archive',
+      label: 'Archive',
+      icon: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>'
+    },
+    {
+      action: 'delete',
+      label: 'Delete',
+      icon: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v7m6-7v7"/></svg>'
+    }
+  ];
+
+    menuItems.forEach((item) => {
+      const menuItem = document.createElement('button');
+      menuItem.type = 'button';
+      menuItem.className = `chat-dropdown-item${item.action === 'delete' ? ' delete-item' : ''}`;
+      menuItem.innerHTML = `${item.icon}<span>${item.label}</span>`;
+      menuItem.dataset.action = item.action;
+
+      dropdown.append(menuItem);
+    });
+
+    // Toggle the dropdown when the three dots are clicked.
+    menuButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+
+      const isOpening = dropdown.hidden;
+
+      // Close any other open dropdown.
+      document.querySelectorAll('.chat-dropdown').forEach((menu) => {
+        menu.hidden = true;
+      });
+
+      document.querySelectorAll('.chat-menu-button').forEach((menu) => {
+        menu.setAttribute('aria-expanded', 'false');
+      });
+
+      if (isOpening) {
+        const rect = menuButton.getBoundingClientRect();
+
+        dropdown.hidden = false;
+
+        const menuWidth = 165;
+        const menuHeight = dropdown.offsetHeight;
+
+        const left = Math.min(
+          rect.right + 8,
+          window.innerWidth - menuWidth - 10
+        );
+
+        const top = Math.max(
+          10,
+          Math.min(rect.top, window.innerHeight - menuHeight - 10)
+        );
+
+        dropdown.style.left = `${left}px`;
+        dropdown.style.top = `${top}px`;
+
+      } else {
+        dropdown.hidden = true;
+      }
+
+      menuButton.setAttribute('aria-expanded', String(isOpening));
+    });
+
+    // Prevent menu clicks from selecting the conversation.
+    dropdown.addEventListener('click', (event) => {
+      event.stopPropagation();
+    });
+
+    // Assemble the row.
+    chatRow.append(button, menuButton, dropdown);
+    historyEl.append(chatRow);
   }
 }
 
@@ -343,6 +449,20 @@ function closeMobileSidebar() {
 
 // Wire the page controls to their behaviors. Mode buttons pass their
 // data-mode value (blog_post/facebook/instagram/linkedin) to createChat().
+
+// Close chat dropdowns when clicking outside the chat menu.
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.history-row')) {
+    document.querySelectorAll('.chat-dropdown').forEach((menu) => {
+      menu.hidden = true;
+    });
+
+    document.querySelectorAll('.chat-menu-button').forEach((button) => {
+      button.setAttribute('aria-expanded', 'false');
+    });
+  }
+});
+
 chatSearchInput.addEventListener('input', renderHistory);
 document.querySelector('#newChatButton').addEventListener('click', (event) => openModePicker(event.currentTarget));
 document.querySelector('#welcomeStart').addEventListener('click', (event) => openModePicker(event.currentTarget));
@@ -359,6 +479,12 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     closeModePicker();
     closeMobileSidebar();
+    document.querySelectorAll('.chat-dropdown').forEach((menu) => {
+      menu.hidden = true;
+    });
+    document.querySelectorAll('.chat-menu-button').forEach((button) => {
+      button.setAttribute('aria-expanded', 'false');
+    });
   }
   const activeDialog = !modal.hidden ? modal : null;
   if (event.key === 'Tab' && activeDialog) {
