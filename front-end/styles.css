@@ -97,7 +97,7 @@ body.modal-open { overflow: hidden; }
 }
 .new-chat-button svg { width: 18px; height: 18px; color: var(--accent); }
 .plus-key { margin-left: auto; color: var(--soft); font-size: 19px; font-weight: 400; }
-.history-heading { margin: 29px 10px 9px; color: var(--soft); font-size: 10px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; }
+.history-heading { margin: 29px 10px 9px; color: var(--soft); font-size: 10px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; flex-shrink: 0; }
 .chat-history {
   display: flex;
   flex: 1;

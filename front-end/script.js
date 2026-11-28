@@ -126,6 +126,7 @@ function createChat(mode) {
     title: MODES[mode].label,
     createdAt: Date.now(),
     messages: [],
+    pinned: false
   };
   chats.unshift(chat);
   activeChatId = chat.id;
@@ -267,7 +268,25 @@ function renderHistory() {
     return;
   }
 
-  for (const chat of visibleChats) {
+  let currentSection = null;
+
+  const sortedChats = [...visibleChats].sort((a, b) => {
+    return Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
+  });
+
+  for (const chat of sortedChats) {
+
+    const section = chat.pinned ? 'Pinned' : 'Recent';
+
+    // Add a heading whenever we move into a different section.
+    if (section !== currentSection) {
+      const heading = document.createElement('div');
+      heading.className = 'history-heading';
+      heading.textContent = section;
+
+      historyEl.append(heading);
+      currentSection = section;
+    }
     // Create a container for the chat and its menu.
     const chatRow = document.createElement('div');
     chatRow.className = 'history-row';
@@ -308,8 +327,8 @@ function renderHistory() {
     const menuItems = [
     {
       action: 'pin',
-      label: 'Pin chat',
-      icon: '<svg viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-4 4v5l-2 2-2-7-6-6 2-2 6 6 7 2 2-2h-5l-4-4z"/></svg>'
+      label: chat.pinned ? 'Unpin chat' : 'Pin chat',
+      icon: '<svg viewBox="0 0 24 24"><path d="M16 3.5 20.5 8l-4 1-4 4-1 4-4-4 4-1 4-4 1-4.5Z"/><path d="m10 14-6 6"/></svg>'
     },
     {
       action: 'rename',
@@ -335,16 +354,23 @@ function renderHistory() {
       menuItem.innerHTML = `${item.icon}<span>${item.label}</span>`;
       menuItem.dataset.action = item.action;
 
-      // Handle the Rename menu option.
       menuItem.addEventListener('click', () => {
+
         if (item.action === 'rename') {
           dropdown.hidden = true;
           menuButton.setAttribute('aria-expanded', 'false');
 
           startChatRename(chat, button);
         }
-      });
 
+        else if (item.action === 'pin') {
+          chat.pinned = !chat.pinned;
+
+          persistChats();
+          renderHistory();
+        }
+
+      });
       dropdown.append(menuItem);
     });
 
