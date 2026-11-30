@@ -24,7 +24,7 @@ PROMPT_FILES: dict[WritingMode, Path] = {
     WritingMode.BLOG_POST: PROJECT_ROOT / "writing_prompts" / "blog_post" / "Blog_Post_Writing_Coach_Prompt.txt",
     WritingMode.FACEBOOK: PROJECT_ROOT / "writing_prompts" / "facebook" / "Facebook_Writing_Coach_Prompt.txt",
     WritingMode.INSTAGRAM: PROJECT_ROOT / "writing_prompts" / "instagram" / "Instagram_Writing_Coach_Prompt.txt",
-    WritingMode.LINKEDIN: PROJECT_ROOT / "writing_prompts" / "linkedin" / "LinkedIn_Event_Reflection_Coach_Prompt.txt",
+    WritingMode.LINKEDIN: PROJECT_ROOT / "writing_prompts" / "linkedin" / "LinkedIn_Writing_Coach_Prompt.txt",
 }
 
 
