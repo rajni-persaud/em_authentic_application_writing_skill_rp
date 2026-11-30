@@ -31,6 +31,15 @@ const providerStatus = document.querySelector('#providerStatus');
 const providerLabel = document.querySelector('#agentProviderLabel');
 const composerDisclaimer = document.querySelector('#composerDisclaimer');
 
+const deleteModal = document.querySelector('#deleteModal');
+const cancelDeleteButton = document.querySelector('#cancelDelete');
+const confirmDeleteButton = document.querySelector('#confirmDelete');
+const deleteChatTitle = document.querySelector('#deleteChatTitle');
+const closeDeleteModalButton = document.querySelector('#closeDeleteModal');
+
+let chatPendingDeletion = null;
+
+
 // App state lives in this page. Chat content is also saved in localStorage so
 // it survives a page refresh on this browser, but there is no server database.
 let chats = readChats();
@@ -158,6 +167,55 @@ function updateChatTitle(chat) {
   const plain = firstUserMessage.content.replace(/\s+/g, ' ').trim();
   chat.title = plain.length > 30 ? `${plain.slice(0, 30).trimEnd()}…` : plain;
 }
+
+function openDeleteDialog(chat) {
+  chatPendingDeletion = chat;
+  deleteChatTitle.textContent = chat.title || 'Untitled chat';
+  deleteModal.hidden = false;
+}
+
+function closeDeleteDialog() {
+  deleteModal.hidden = true;
+  chatPendingDeletion = null;
+}
+
+
+cancelDeleteButton.addEventListener('click', () => {
+  closeDeleteDialog();
+});
+
+deleteModal.addEventListener('click', (event) => {
+  if (event.target === deleteModal) {
+    closeDeleteDialog();
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !deleteModal.hidden) {
+    closeDeleteDialog();
+  }
+});
+
+
+confirmDeleteButton.addEventListener('click', () => {
+  if (!chatPendingDeletion) return;
+
+  const chatId = chatPendingDeletion.id;
+
+  chats = chats.filter(chat => chat.id !== chatId);
+
+  persistChats();
+  renderHistory();
+
+  closeDeleteDialog();
+});
+
+
+closeDeleteModalButton.addEventListener('click', () => {
+  closeDeleteDialog();
+});
+
+
 function startChatRename(chat, titleButton) {
   // Create an editable field using the current conversation title.
   const input = document.createElement('input');
@@ -368,6 +426,13 @@ function renderHistory() {
 
           persistChats();
           renderHistory();
+        }
+
+        else if (item.action === 'delete') {
+          dropdown.hidden = true;
+          menuButton.setAttribute('aria-expanded', 'false');
+
+          openDeleteDialog(chat);
         }
 
       });

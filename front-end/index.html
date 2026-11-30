@@ -140,5 +140,50 @@
       </section>
     </div>
 
+
+    <!-- Confirmation dialog for deleting a conversation -->
+    <div class="modal-backdrop" id="deleteModal" hidden>
+      <section
+        class="mode-dialog delete-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deleteTitle"
+        aria-describedby="deleteDescription"
+      >
+      <button
+        type="button"
+        class="delete-modal-close"
+        id="closeDeleteModal"
+        aria-label="Close delete confirmation"
+      >
+        &times;
+      </button>
+        <div class="dialog-icon delete-dialog-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6" />
+            <path d="M10 10v7m4-7v7" />
+          </svg>
+        </div>
+        
+        <h2 id="deleteTitle">Delete chat?</h2>
+
+        <p class="dialog-description" id="deleteDescription">
+          This will permanently delete <strong id="deleteChatTitle"></strong>.
+          This can't be undone.
+        </p>
+
+        <div class="delete-dialog-actions">
+          <button type="button" class="delete-cancel-button" id="cancelDelete">
+            Cancel
+          </button>
+
+          <button type="button" class="delete-confirm-button" id="confirmDelete">
+            Delete
+          </button>
+        </div>
+      </section>
+    </div>
+
+
   </body>
 </html>
