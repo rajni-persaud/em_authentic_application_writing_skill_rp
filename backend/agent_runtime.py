@@ -3,36 +3,123 @@
 import asyncio
 
 from backend.schemas import ChatMessage
-from backend.settings_store import LocalSettings, get_openai_api_key
+from backend.settings_store import LocalSettings, get_provider_api_key
 
 
 OPENING_USER_PROMPT = "Begin the conversation now. Follow your instructions and ask the next necessary question."
 
 
 def _build_model(settings: LocalSettings):
-    """Create the provider-specific Pydantic AI model from local settings."""
+    """Build a Pydantic AI model using the selected model and its provider."""
 
-    if settings.provider == "ollama":
+    model_config = next(
+        (
+            model for model in settings.models
+            if model.id == settings.selected_model_id
+        ),
+        None,
+    )
+
+    if model_config is None:
+        raise ValueError("No valid model is selected. Please select a model in Settings.")
+
+    if not model_config.enabled:
+        raise ValueError(f"The selected model '{model_config.name}' is disabled.")
+
+    provider_config = next(
+        (
+            provider for provider in settings.providers
+            if provider.id == model_config.provider_id
+        ),
+        None,
+    )
+
+    if provider_config is None:
+        raise ValueError("The selected model's provider could not be found.")
+
+    if not provider_config.enabled:
+        raise ValueError(f"The provider '{provider_config.name}' is disabled.")
+
+    provider_type = provider_config.provider_type.lower()
+    model_name = model_config.model_name
+    base_url = provider_config.base_url
+
+    api_key = None
+
+    if provider_config.api_key_required:
+        api_key = get_provider_api_key(
+            provider_config.id,
+            provider_config.api_key_env,
+        )
+
+        if not api_key:
+            raise ValueError(
+                f"No API key configured for {provider_config.name}. "
+                f"Enter the API key in Providers & Models or set the "
+                f"{provider_config.api_key_env or 'required API key'} environment variable."
+            )
+
+    if provider_type == "ollama":
         from pydantic_ai.models.ollama import OllamaModel
         from pydantic_ai.providers.ollama import OllamaProvider
 
         return OllamaModel(
-            settings.model,
-            provider=OllamaProvider(base_url=settings.ollama_base_url),
+            model_name,
+            provider=OllamaProvider(
+                base_url=base_url or "http://localhost:11434/v1",
+            ),
         )
 
-    api_key = get_openai_api_key()
-    if not api_key:
-        raise ValueError(
-            "OpenAI is selected, but no API key is configured. Enter a key in Settings or set OPENAI_API_KEY."
-        )
-    from pydantic_ai.models.openai import OpenAIChatModel
-    from pydantic_ai.providers.openai import OpenAIProvider
+    if provider_type == "openai":
+        from pydantic_ai.models.openai import OpenAIChatModel
+        from pydantic_ai.providers.openai import OpenAIProvider
 
-    return OpenAIChatModel(
-        settings.model,
-        provider=OpenAIProvider(api_key=api_key),
-    )
+        return OpenAIChatModel(
+            model_name,
+            provider=OpenAIProvider(
+                api_key=api_key,
+                base_url=base_url,
+            ),
+        )
+
+    if provider_type == "anthropic":
+        from pydantic_ai.models.anthropic import AnthropicModel
+        from pydantic_ai.providers.anthropic import AnthropicProvider
+
+        return AnthropicModel(
+            model_name,
+            provider=AnthropicProvider(
+                api_key=api_key,
+                base_url=base_url,
+            ),
+        )
+
+    if provider_type == "google":
+        from pydantic_ai.models.google import GoogleModel
+        from pydantic_ai.providers.google import GoogleProvider
+
+        return GoogleModel(
+            model_name,
+            provider=GoogleProvider(
+                api_key=api_key,
+                base_url=base_url,
+            ),
+        )
+
+    if provider_type == "openrouter":
+        from pydantic_ai.models.openrouter import OpenRouterModel
+        from pydantic_ai.providers.openrouter import OpenRouterProvider
+
+        return OpenRouterModel(
+            model_name,
+            provider=OpenRouterProvider(
+                api_key=api_key,
+                base_url=base_url,
+            ),
+        )
+
+    raise ValueError(f"Unsupported provider type: {provider_type}")
+
 
 
 def _build_agent(settings: LocalSettings, system_prompt: str) -> "Agent":

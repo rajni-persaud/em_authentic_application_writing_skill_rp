@@ -20,10 +20,10 @@ from backend.schemas import ChatRequest, ChatResponse, WritingMode
 from backend.settings_store import (
     LocalSettings,
     SettingsUpdate,
-    get_openai_api_key,
+    get_provider_api_key,
     load_settings,
     save_settings,
-    update_session_key,
+    update_session_api_keys,
 )
 
 
@@ -50,33 +50,76 @@ async def agent_settings_page() -> FileResponse:
 
     return FileResponse(FRONTEND_DIR / "agent_settings.html")
 
-
 @app.get("/api/settings")
 async def get_settings() -> dict[str, object]:
     """Return provider/model settings and the built-in writing prompts."""
 
     settings = load_settings()
     defaults = {mode.value: load_system_prompt(mode) for mode in WritingMode}
+
+    provider_api_keys_configured = {
+        provider.id: bool(
+            get_provider_api_key(
+                provider.id,
+                provider.api_key_env,
+            )
+        )
+        for provider in settings.providers
+    }
+
     return {
         "settings": settings.model_dump(mode="json"),
         "default_prompts": defaults,
-        "openai_api_key_configured": bool(get_openai_api_key()),
+        "provider_api_keys_configured": provider_api_keys_configured,
+        "openai_api_key_configured": provider_api_keys_configured.get("openai", False),
     }
-
 
 @app.put("/api/settings")
 async def update_settings(request: SettingsUpdate) -> dict[str, object]:
     """Validate and save provider, model, and prompt selections."""
 
     persistent_data = request.model_dump(
-        exclude={"openai_api_key", "forget_openai_api_key"},
+        exclude={
+            "provider_api_keys",
+            "forget_provider_api_keys",
+            "openai_api_key",
+            "forget_openai_api_key",
+        },
     )
+
     settings = LocalSettings.model_validate(persistent_data)
     save_settings(settings)
-    update_session_key(request.openai_api_key, forget=request.forget_openai_api_key)
+
+    # Keep provider API keys in memory only, never in the JSON settings file.
+    session_keys = dict(request.provider_api_keys)
+    providers_to_forget = list(request.forget_provider_api_keys)
+
+    # Temporarily support the legacy OpenAI frontend fields.
+    if request.openai_api_key:
+        session_keys["openai"] = request.openai_api_key
+
+    if request.forget_openai_api_key:
+        providers_to_forget.append("openai")
+
+    update_session_api_keys(
+        keys=session_keys,
+        forget=providers_to_forget,
+    )
+
+    provider_api_keys_configured = {
+        provider.id: bool(
+            get_provider_api_key(
+                provider.id,
+                provider.api_key_env,
+            )
+        )
+        for provider in settings.providers
+    }
+
     return {
         "settings": settings.model_dump(mode="json"),
-        "openai_api_key_configured": bool(get_openai_api_key()),
+        "provider_api_keys_configured": provider_api_keys_configured,
+        "openai_api_key_configured": provider_api_keys_configured.get("openai", False),
         "message": "Settings saved on this computer.",
     }
 
@@ -87,6 +130,7 @@ async def create_chat_turn(request: ChatRequest) -> ChatResponse:
 
     settings = load_settings()
     system_prompt = settings.prompt_overrides.get(request.mode)
+
     if system_prompt is None:
         try:
             system_prompt = load_system_prompt(request.mode)
@@ -95,37 +139,65 @@ async def create_chat_turn(request: ChatRequest) -> ChatResponse:
 
     try:
         reply = await generate_reply(settings, system_prompt, request.messages)
+
     except ValueError as exc:
         # Missing provider credentials and invalid local model configuration
         # are actionable setup problems and can be shown directly to the user.
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     except ImportError as exc:
         raise HTTPException(
             status_code=503,
             detail="Pydantic AI dependencies are missing. Install backend requirements and restart the server.",
         ) from exc
+
     except (TimeoutError, httpx.TimeoutException) as exc:
         raise HTTPException(
             status_code=504,
             detail="The selected model took too long to respond. Check it is running and try again.",
         ) from exc
+
     except httpx.ConnectError as exc:
-        provider_hint = "Ollama" if settings.provider == "ollama" else "OpenAI"
+        selected_model = next(
+            (
+                model for model in settings.models
+                if model.id == settings.selected_model_id
+            ),
+            None,
+        )
+
+        selected_provider = next(
+            (
+                provider for provider in settings.providers
+                if selected_model and provider.id == selected_model.provider_id
+            ),
+            None,
+        )
+
+        provider_hint = selected_provider.name if selected_provider else "AI provider"
+
         raise HTTPException(
             status_code=503,
             detail=f"Cannot connect to {provider_hint}. Check the provider settings and try again.",
         ) from exc
+
     except Exception as exc:
         # Avoid returning provider internals (which can include request data or
         # credential details) to the browser. Keep diagnostics in the local log.
-        logger.exception("Pydantic AI request failed for provider %s", settings.provider)
+        logger.exception(
+            "Pydantic AI request failed for selected model %s",
+            settings.selected_model_id,
+        )
         raise HTTPException(
             status_code=502,
             detail="The agent could not complete this request. Check the backend terminal for details.",
         ) from exc
 
     if not reply.strip():
-        raise HTTPException(status_code=502, detail="The selected model returned an empty reply.")
+        raise HTTPException(
+            status_code=502,
+            detail="The selected model returned an empty reply.",
+        )
 
     return ChatResponse(
         chat_id=request.chat_id or str(uuid4()),

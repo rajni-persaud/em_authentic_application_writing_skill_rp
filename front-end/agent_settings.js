@@ -1,18 +1,21 @@
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
 const settingsForm = document.querySelector('#settingsForm');
-const providerSelect = document.querySelector('#providerSelect');
-const modelNameInput = document.querySelector('#modelName');
-const ollamaUrlField = document.querySelector('#ollamaUrlField');
-const ollamaBaseUrlInput = document.querySelector('#ollamaBaseUrl');
-const openaiKeyFields = document.querySelector('#openaiKeyFields');
-const openaiApiKeyInput = document.querySelector('#openaiApiKey');
-const forgetOpenaiKeyInput = document.querySelector('#forgetOpenaiKey');
-const openaiKeyStatus = document.querySelector('#openaiKeyStatus');
 const promptModeSelect = document.querySelector('#promptMode');
 const useCustomPromptInput = document.querySelector('#useCustomPrompt');
 const promptEditor = document.querySelector('#promptEditor');
 const settingsSaveStatus = document.querySelector('#settingsSaveStatus');
+const providerList = document.querySelector('#providerList');
+const modelList = document.querySelector('#modelList');
+const addProviderButton = document.querySelector('#addProviderButton');
+const addModelButton = document.querySelector('#addModelButton');
+const selectedModelSelect = document.querySelector('#selectedModel');
+const providerFormContainer = document.querySelector('#providerFormContainer');
+const newProviderNameInput = document.querySelector('#newProviderName');
+const newProviderTypeSelect = document.querySelector('#newProviderType');
+const newProviderBaseUrlInput = document.querySelector('#newProviderBaseUrl');
+const saveProviderButton = document.querySelector('#saveProviderButton');
+const cancelProviderButton = document.querySelector('#cancelProviderButton');
 
 let settingsData = null;
 let settingsDraft = null;
@@ -31,10 +34,138 @@ async function requestJson(url, options = {}) {
   return data;
 }
 
-function updateProviderFields() {
-  const isOpenAI = providerSelect.value === 'openai';
-  openaiKeyFields.hidden = !isOpenAI;
-  ollamaUrlField.hidden = isOpenAI;
+function renderProviders() {
+  providerList.replaceChildren();
+
+  settingsDraft.providers.forEach(provider => {
+    const item = document.createElement('div');
+    item.className = 'settings-list-item';
+
+    const name = document.createElement('strong');
+    name.textContent = provider.name;
+
+    const type = document.createElement('span');
+    type.textContent = provider.provider_type;
+
+    const status = document.createElement('span');
+    status.textContent = provider.enabled ? 'Enabled' : 'Disabled';
+
+    const keyStatus = document.createElement('span');
+    const isConfigured =
+      settingsData.provider_api_keys_configured?.[provider.id] || false;
+
+    keyStatus.textContent = provider.api_key_required
+      ? (isConfigured ? 'API key configured' : 'API key required')
+      : 'No API key required';
+
+    item.append(name, type, status, keyStatus);
+
+    if (provider.api_key_required) {
+      const keyInput = document.createElement('input');
+      keyInput.type = 'password';
+      keyInput.placeholder = 'Enter API key';
+      keyInput.autocomplete = 'new-password';
+      keyInput.dataset.providerId = provider.id;
+      keyInput.setAttribute('aria-label', `API key for ${provider.name}`);
+
+      item.append(keyInput);
+
+      const forgetLabel = document.createElement('label');
+      const forgetCheckbox = document.createElement('input');
+
+      forgetCheckbox.type = 'checkbox';
+      forgetCheckbox.dataset.forgetProviderId = provider.id;
+
+      forgetLabel.append(
+        forgetCheckbox,
+        document.createTextNode(' Forget saved API key')
+      );
+
+      item.append(forgetLabel);
+    }
+
+    providerList.append(item);
+  });
+}
+
+function renderModels() {
+  modelList.replaceChildren();
+  selectedModelSelect.replaceChildren();
+
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Select a model';
+  selectedModelSelect.append(placeholder);
+
+  settingsDraft.models.forEach(model => {
+    const provider = settingsDraft.providers.find(
+      item => item.id === model.provider_id
+    );
+
+    const item = document.createElement('div');
+    item.className = 'settings-list-item';
+
+    const name = document.createElement('strong');
+    name.textContent = model.name;
+
+    const providerName = document.createElement('span');
+    providerName.textContent = provider ? provider.name : 'Unknown provider';
+
+    const status = document.createElement('span');
+    status.textContent = model.enabled ? 'Enabled' : 'Disabled';
+
+    item.append(name, providerName, status);
+    modelList.append(item);
+
+    if (model.enabled && provider?.enabled) {
+      const option = document.createElement('option');
+      option.value = model.id;
+      option.textContent = `${model.name} (${provider.name})`;
+      selectedModelSelect.append(option);
+    }
+  });
+
+  selectedModelSelect.value = settingsDraft.selected_model_id || '';
+}
+
+function addProvider() {
+  const name = newProviderNameInput.value.trim();
+  const providerType = newProviderTypeSelect.value;
+  const baseUrl = newProviderBaseUrlInput.value.trim();
+
+  if (!name) {
+    showStatus('Enter a provider name.', true);
+    return;
+  }
+
+  const providerId = crypto.randomUUID();
+
+  const apiKeyEnvironment = {
+    openai: 'OPENAI_API_KEY',
+    anthropic: 'ANTHROPIC_API_KEY',
+    google: 'GEMINI_API_KEY',
+    openrouter: 'OPENROUTER_API_KEY',
+  };
+
+  const provider = {
+    id: providerId,
+    name,
+    provider_type: providerType,
+    base_url: baseUrl || null,
+    api_key_required: providerType !== 'ollama',
+    api_key_env: apiKeyEnvironment[providerType] || null,
+    enabled: true,
+  };
+
+  settingsDraft.providers.push(provider);
+
+  renderProviders();
+
+  providerFormContainer.hidden = true;
+  newProviderNameInput.value = '';
+  newProviderBaseUrlInput.value = '';
+
+  showStatus('Provider added. Save settings to apply it.');
 }
 
 function stashPromptEditor() {
@@ -60,10 +191,31 @@ async function saveSettings(event) {
   event.preventDefault();
   stashPromptEditor();
   showStatus('Saving...');
+
+  const providerApiKeys = {};
+  const forgetProviderApiKeys = [];
+
+  providerList.querySelectorAll('input[data-provider-id]').forEach(input => {
+    const providerId = input.dataset.providerId;
+    const forgetCheckbox = providerList.querySelector(
+      `input[data-forget-provider-id="${providerId}"]`
+    );
+
+    if (forgetCheckbox?.checked) {
+      forgetProviderApiKeys.push(providerId);
+    } else {
+      const apiKey = input.value.trim();
+
+      if (apiKey) {
+        providerApiKeys[providerId] = apiKey;
+      }
+    }
+  });
+
   const payload = {
     ...settingsDraft,
-    openai_api_key: openaiApiKeyInput.value.trim() || null,
-    forget_openai_api_key: forgetOpenaiKeyInput.checked,
+    provider_api_keys: providerApiKeys,
+    forget_provider_api_keys: forgetProviderApiKeys,
   };
 
   try {
@@ -72,14 +224,13 @@ async function saveSettings(event) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+
     settingsDraft = result.settings;
     settingsData.settings = result.settings;
-    settingsData.openai_api_key_configured = result.openai_api_key_configured;
-    openaiApiKeyInput.value = '';
-    forgetOpenaiKeyInput.checked = false;
-    openaiKeyStatus.textContent = result.openai_api_key_configured
-      ? 'An API key is available to this backend process. Enter a new key to replace it.'
-      : 'No key is configured. Enter one here for this run, or set OPENAI_API_KEY before starting the backend.';
+    settingsData.provider_api_keys_configured =
+      result.provider_api_keys_configured;
+      renderProviders();
+
     showStatus('Settings saved on this computer. New replies will use these settings.');
   } catch (error) {
     showStatus(error.message || 'Could not save settings.', true);
@@ -90,10 +241,8 @@ async function loadSettings() {
   try {
     settingsData = await requestJson('/api/settings');
     settingsDraft = structuredClone(settingsData.settings);
-
-    providerSelect.value = settingsDraft.provider;
-    modelNameInput.value = settingsDraft.model;
-    ollamaBaseUrlInput.value = settingsDraft.ollama_base_url;
+    renderProviders();
+    renderModels();
 
     // Restore the last selected writing mode.
     const savedMode = localStorage.getItem(PROMPT_MODE_STORAGE_KEY);
@@ -115,11 +264,6 @@ async function loadSettings() {
       }
     }
 
-    openaiKeyStatus.textContent = settingsData.openai_api_key_configured
-      ? 'An API key is available to this backend process. Enter a new key to replace it.'
-      : 'No key is configured. Enter one here for this run, or set OPENAI_API_KEY before starting the backend.';
-
-    updateProviderFields();
     showPromptEditor();
     showStatus('');
 
@@ -132,13 +276,25 @@ async function loadSettings() {
 }
 
 settingsForm.addEventListener('submit', saveSettings);
-providerSelect.addEventListener('change', () => {
-  if (settingsDraft && providerSelect.value !== settingsDraft.provider) {
-    modelNameInput.value = '';
-    showStatus('Enter a model name for the selected provider.');
-  }
-  updateProviderFields();
+
+addProviderButton.addEventListener('click', () => {
+  providerFormContainer.hidden = false;
+  newProviderNameInput.focus();
 });
+
+saveProviderButton.addEventListener('click', addProvider);
+
+cancelProviderButton.addEventListener('click', () => {
+  providerFormContainer.hidden = true;
+  newProviderNameInput.value = '';
+  newProviderBaseUrlInput.value = '';
+});
+
+selectedModelSelect.addEventListener('change', () => {
+  settingsDraft.selected_model_id = selectedModelSelect.value || null;
+  showStatus('Active model changed. Save settings to apply it.');
+});
+
 promptModeSelect.addEventListener('change', () => {
   stashPromptEditor();
 

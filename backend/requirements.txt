@@ -1,11 +1,16 @@
+
 # HTTP API layer and ASGI server used to expose the local chat interface.
 fastapi
 uvicorn
+
 # Request/response validation used by FastAPI schemas and local settings.
 pydantic>=2.7
-# Shared async HTTP client dependency used by provider integrations and errors.
+
+# Shared async HTTP client dependency.
 httpx
-# Provider extras include OpenAI-compatible model support used by Ollama and OpenAI.
-pydantic-ai-slim[openai]
-# Harness Skills loads selectable SKILL.md instruction bundles for the agent.
-pydantic-ai-harness[skills]
+
+# Pydantic AI provider integrations:
+# OpenAI also supplies the OpenAI-compatible client used by Ollama.
+# OpenRouter has its own optional integration.
+# Anthropic and Google install their respective provider SDKs.
+pydantic-ai-slim[openai,anthropic,google,openrouter]
