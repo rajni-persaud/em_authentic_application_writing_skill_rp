@@ -16,6 +16,15 @@ const newProviderTypeSelect = document.querySelector('#newProviderType');
 const newProviderBaseUrlInput = document.querySelector('#newProviderBaseUrl');
 const saveProviderButton = document.querySelector('#saveProviderButton');
 const cancelProviderButton = document.querySelector('#cancelProviderButton');
+// Model registration modal elements.
+const modelModal = document.querySelector('#modelModal');
+const newModelProfileNameInput = document.querySelector('#newModelProfileName');
+const newModelProviderSelect = document.querySelector('#newModelProvider');
+const newModelNameInput = document.querySelector('#newModelName');
+const newModelEnabledInput = document.querySelector('#newModelEnabled');
+const saveModelButton = document.querySelector('#saveModelButton');
+const cancelModelModalButton = document.querySelector('#cancelModelModal');
+const closeModelModalButton = document.querySelector('#closeModelModal');
 
 let settingsData = null;
 let settingsDraft = null;
@@ -88,6 +97,45 @@ function renderProviders() {
   });
 }
 
+
+function renderModelProviderOptions() {
+  newModelProviderSelect.replaceChildren();
+
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Select a provider';
+
+  newModelProviderSelect.append(placeholder);
+
+  settingsDraft.providers
+    .filter(provider => provider.enabled)
+    .forEach(provider => {
+      const option = document.createElement('option');
+      option.value = provider.id;
+      option.textContent = `${provider.name} (${provider.provider_type})`;
+
+      newModelProviderSelect.append(option);
+    });
+}
+
+
+function openModelModal() {
+  renderModelProviderOptions();
+
+  newModelProfileNameInput.value = '';
+  newModelProviderSelect.value = '';
+  newModelNameInput.value = '';
+  newModelEnabledInput.checked = true;
+
+  modelModal.hidden = false;
+  newModelProfileNameInput.focus();
+}
+
+function closeModelModal() {
+  modelModal.hidden = true;
+}
+
+
 function renderModels() {
   modelList.replaceChildren();
   selectedModelSelect.replaceChildren();
@@ -126,6 +174,38 @@ function renderModels() {
   });
 
   selectedModelSelect.value = settingsDraft.selected_model_id || '';
+}
+
+
+function addModel() {
+  const profileName = newModelProfileNameInput.value.trim();
+  const providerId = newModelProviderSelect.value;
+  const modelName = newModelNameInput.value.trim();
+
+  if (!providerId) {
+    showStatus('Select a provider for this model.', true);
+    return;
+  }
+
+  if (!modelName) {
+    showStatus('Enter a model name.', true);
+    return;
+  }
+
+  const model = {
+    id: crypto.randomUUID(),
+    name: profileName || modelName,
+    model_name: modelName,
+    provider_id: providerId,
+    enabled: newModelEnabledInput.checked,
+  };
+
+  settingsDraft.models.push(model);
+
+  renderModels();
+  closeModelModal();
+
+  showStatus('Model added. Save settings to apply it.');
 }
 
 function addProvider() {
@@ -277,6 +357,14 @@ async function loadSettings() {
 
 settingsForm.addEventListener('submit', saveSettings);
 
+addModelButton.addEventListener('click', openModelModal);
+
+cancelModelModalButton.addEventListener('click', closeModelModal);
+
+closeModelModalButton.addEventListener('click', closeModelModal);
+
+saveModelButton.addEventListener('click', addModel);
+
 addProviderButton.addEventListener('click', () => {
   providerFormContainer.hidden = false;
   newProviderNameInput.focus();
@@ -324,5 +412,60 @@ document.querySelector('#restorePrompt').addEventListener('click', () => {
   showPromptEditor();
   showStatus('Built-in prompt selected. Save settings to apply it.');
 });
+
+
+// Switch between the settings sections.
+const settingsNavItems = document.querySelectorAll('.settings-nav-item');
+const settingsPanels = document.querySelectorAll('.settings-panel');
+
+settingsNavItems.forEach(button => {
+  button.addEventListener('click', () => {
+    const target = button.dataset.settingsTarget;
+
+    settingsNavItems.forEach(item => {
+      const isActive = item === button;
+
+      item.classList.toggle('active', isActive);
+
+      if (isActive) {
+        item.setAttribute('aria-current', 'page');
+      } else {
+        item.removeAttribute('aria-current');
+      }
+    });
+
+    settingsPanels.forEach(panel => {
+      panel.hidden = panel.dataset.settingsPanel !== target;
+    });
+  });
+});
+
+
+// Switch between the Providers and Models tabs.
+const workspaceTabs = document.querySelectorAll('.settings-tab');
+const workspacePanels = document.querySelectorAll('.settings-tab-panel');
+
+workspaceTabs.forEach(button => {
+  button.addEventListener('click', () => {
+    const target = button.dataset.workspaceTarget;
+
+    workspaceTabs.forEach(tab => {
+      const isActive = tab === button;
+
+      tab.classList.toggle('active', isActive);
+
+      if (isActive) {
+        tab.setAttribute('aria-current', 'page');
+      } else {
+        tab.removeAttribute('aria-current');
+      }
+    });
+
+    workspacePanels.forEach(panel => {
+      panel.hidden = panel.dataset.workspacePanel !== target;
+    });
+  });
+});
+
 
 loadSettings();

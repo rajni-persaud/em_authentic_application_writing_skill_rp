@@ -5,130 +5,319 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f7f7f5" />
-  <title>Agent settings - Writing Coach</title>
+  <title>Settings - Writing Coach</title>
   <link rel="stylesheet" href="/styles.css" />
-  <script src="/agent_settings.js?v=2" defer></script>
+  <script src="/agent_settings.js?v=4" defer></script>
 </head>
 
 <body>
-  <!-- Constrain the settings screen to a readable column and offer a clear
-         route back to conversations; the label notes that these preferences
-         belong to this single local installation. -->
   <main class="settings-page-shell">
-    <nav class="settings-page-top" aria-label="Settings navigation">
+
+    <!-- Page header -->
+    <header class="settings-page-top">
       <a class="settings-back-link" href="/">&larr; Back to chat</a>
-      <span class="settings-local-label"><span class="status-dot"></span> This computer only</span>
-    </nav>
-    <section class="settings-dialog settings-page-card" aria-labelledby="settingsTitle">
-      <header class="settings-header">
-        <div>
-          <p class="eyebrow">Writing Coach</p>
-          <h1 id="settingsTitle">Agent settings</h1>
+
+      <span class="settings-local-label">
+        <span class="status-dot"></span>
+        This computer only
+      </span>
+    </header>
+
+    <!-- Settings workspace -->
+    <div class="settings-layout">
+
+      <!-- Sidebar -->
+      <aside class="settings-sidebar" aria-label="Settings menu">
+
+        <div class="settings-sidebar-header">
+          <p class="eyebrow">WRITING COACH</p>
+          <h1>Settings</h1>
+          <p>Manage your writing coach preferences.</p>
         </div>
-      </header>
 
-      <p class="settings-intro">
-        Choose which model powers the coach and customize its writing instructions.
-        These settings are shared by chats in this local app.
-      </p>
+        <nav class="settings-navigation" aria-label="Settings sections">
 
-      <form id="settingsForm">
+          <button class="settings-nav-item active" type="button" data-settings-target="providers" aria-current="page">
+            Providers &amp; Models
+          </button>
 
-        <section class="settings-section" aria-labelledby="providerHeading">
-          <h2 id="providerHeading">Providers &amp; Models</h2>
+          <button class="settings-nav-item" type="button" data-settings-target="prompts">
+            Writing Prompts
+          </button>
 
-          <p class="settings-help">
-            Register AI providers and their models. Select one model to power your writing coach.
-          </p>
+        </nav>
+      </aside>
 
-          <div id="providersContainer">
-            <h3>Registered providers</h3>
-            <div id="providerList"></div>
-            <button class="secondary-button" id="addProviderButton" type="button">
-              Add provider
-            </button>
+      <!-- Main content -->
+      <section class="settings-content">
 
-            <div id="providerFormContainer" hidden>
-              <h3>Register a provider</h3>
+        <form id="settingsForm">
 
-              <label class="settings-field">
-                Provider name
-                <input id="newProviderName" type="text" maxlength="80" placeholder="e.g. My Ollama Server" />
-              </label>
+          <!-- Providers and Models -->
+          <section class="settings-panel" id="providersPanel" data-settings-panel="providers"
+            aria-labelledby="providerHeading">
 
-              <label class="settings-field">
-                Provider type
-                <select id="newProviderType">
-                  <option value="ollama">Ollama</option>
-                  <option value="openai">OpenAI</option>
-                  <option value="anthropic">Anthropic</option>
-                  <option value="google">Google Gemini</option>
-                  <option value="openrouter">OpenRouter</option>
+            <header class="settings-panel-header">
+              <p class="eyebrow">CONFIGURATION</p>
+              <h2 id="providerHeading">Advanced Configuration</h2>
+              <p class="settings-intro">
+                Manage providers, register models, and choose which models
+                power your writing coach.
+              </p>
+            </header>
+
+            <!-- Providers and Models workspace -->
+            <section class="settings-workspace" aria-labelledby="workspaceHeading">
+
+              <header class="settings-workspace-header">
+                <div>
+                  <h3 id="workspaceHeading">Providers &amp; Models</h3>
+                  <p class="settings-help">
+                    Connect providers and register models to use in your workspace.
+                  </p>
+                </div>
+              </header>
+
+              <!-- Workspace tabs -->
+              <nav class="settings-tabs" aria-label="Provider and model tabs">
+
+                <button class="settings-tab active" type="button" data-workspace-target="providers" aria-current="page">
+                  Providers
+                </button>
+
+                <button class="settings-tab" type="button" data-workspace-target="models">
+                  Models
+                </button>
+
+              </nav>
+
+              <!-- Providers tab -->
+              <section class="settings-tab-panel" data-workspace-panel="providers" aria-label="Registered providers">
+
+                <div class="settings-tab-toolbar">
+                  <p class="settings-help">
+                    Manage your registered AI providers and their connections.
+                  </p>
+
+                  <button class="primary-button" id="addProviderButton" type="button">
+                    + Add provider
+                  </button>
+                </div>
+
+                <div id="providersContainer">
+
+                  <div id="providerList"></div>
+
+                  <!-- Provider registration form -->
+                  <div id="providerFormContainer" hidden>
+
+                    <h3>Register a provider</h3>
+
+                    <label class="settings-field">
+                      Provider name
+
+                      <input id="newProviderName" type="text" maxlength="80" placeholder="e.g. My Ollama Server" />
+                    </label>
+
+                    <label class="settings-field">
+                      Provider type
+
+                      <select id="newProviderType">
+                        <option value="ollama">Ollama</option>
+                        <option value="openai">OpenAI</option>
+                        <option value="anthropic">Anthropic</option>
+                        <option value="google">Google Gemini</option>
+                        <option value="openrouter">OpenRouter</option>
+                      </select>
+                    </label>
+
+                    <label class="settings-field">
+                      Base URL (optional)
+
+                      <input id="newProviderBaseUrl" type="url" maxlength="500"
+                        placeholder="Leave blank to use the provider default" />
+                    </label>
+
+                    <div class="settings-form-actions">
+
+                      <button class="primary-button" id="saveProviderButton" type="button">
+                        Register provider
+                      </button>
+
+                      <button class="secondary-button" id="cancelProviderButton" type="button">
+                        Cancel
+                      </button>
+
+                    </div>
+                  </div>
+
+                </div>
+              </section>
+
+              <!-- Models tab -->
+              <section class="settings-tab-panel" data-workspace-panel="models" aria-label="Registered models" hidden>
+
+                <div class="settings-tab-toolbar">
+                  <p class="settings-help">
+                    Add and manage models from your registered providers.
+                  </p>
+
+                  <button class="primary-button" id="addModelButton" type="button">
+                    + Add model
+                  </button>
+                </div>
+
+                <div id="modelsContainer">
+                  <div id="modelList"></div>
+                </div>
+
+                <!-- Active model selection -->
+                <section class="settings-active-model">
+
+                  <h3>Active model</h3>
+
+                  <div class="settings-field">
+                    <label for="selectedModel">
+                      Active writing coach model
+                    </label>
+
+                    <select id="selectedModel" name="selected_model_id">
+                      <option value="">Select a model</option>
+                    </select>
+                  </div>
+
+                  <p class="settings-help">
+                    The selected model will be used for new writing coach replies.
+                  </p>
+
+                </section>
+              </section>
+
+
+              <!-- Add Model Modal -->
+              <div class="settings-modal-overlay" id="modelModal" hidden>
+
+                <div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="modelModalTitle">
+
+                  <div class="settings-modal-header">
+                    <div>
+                      <p class="settings-eyebrow">MODEL CONFIGURATION</p>
+                      <h3 id="modelModalTitle">Add model</h3>
+                      <p class="settings-help">
+                        Configure a model from one of your registered providers.
+                      </p>
+                    </div>
+
+                    <button type="button" class="settings-modal-close" id="closeModelModal" aria-label="Close modal">
+                      &times;
+                    </button>
+                  </div>
+
+                  <div class="settings-field">
+                    <label for="newModelProfileName">Profile name (optional)</label>
+                    <input type="text" id="newModelProfileName" maxlength="80" placeholder="e.g. My Writing Model" />
+                  </div>
+
+                  <div class="settings-field">
+                    <label for="newModelProvider">Provider</label>
+                    <select id="newModelProvider" required>
+                      <option value="">Select a provider</option>
+                    </select>
+                  </div>
+
+                  <div class="settings-field">
+                    <label for="newModelName">Model name</label>
+                    <input type="text" id="newModelName" placeholder="e.g. gemma3:4b" required />
+                    <p class="settings-help">
+                      Enter the exact model identifier recognised by your provider.
+                    </p>
+                  </div>
+
+                  <label class="settings-check">
+                    <input type="checkbox" id="newModelEnabled" checked />
+                    <span>Enable this model</span>
+                  </label>
+
+                  <div class="settings-form-actions">
+                    <button type="button" class="secondary-button" id="cancelModelModal">
+                      Cancel
+                    </button>
+
+                    <button type="button" class="primary-button" id="saveModelButton">
+                      Add model
+                    </button>
+                  </div>
+
+                </div>
+              </div>
+
+            </section>
+          </section>
+
+          <!-- Writing Prompts -->
+          <section class="settings-panel" id="promptsPanel" data-settings-panel="prompts"
+            aria-labelledby="promptHeading" hidden>
+
+            <header class="settings-panel-header">
+              <p class="eyebrow">PERSONALIZATION</p>
+              <h2 id="promptHeading">Writing Prompts</h2>
+              <p class="settings-intro">
+                Customize the instructions that guide your writing coach
+                for different writing modes.
+              </p>
+            </header>
+
+            <section class="settings-section">
+
+              <label class="settings-field" for="promptMode">
+                Writing mode
+
+                <select id="promptMode">
+                  <option value="blog_post">Blog post</option>
+                  <option value="facebook">Facebook</option>
+                  <option value="instagram">Instagram</option>
+                  <option value="linkedin">LinkedIn</option>
                 </select>
               </label>
 
-              <label class="settings-field">
-                Base URL (optional)
-                <input id="newProviderBaseUrl" type="url" maxlength="500"
-                  placeholder="Leave blank to use the provider default" />
+              <label class="settings-check">
+                <input id="useCustomPrompt" type="checkbox" />
+                Use a customized prompt for this mode
               </label>
 
-              <div class="settings-actions">
-                <button class="primary-button" id="saveProviderButton" type="button">
-                  Register provider
-                </button>
-                <button class="secondary-button" id="cancelProviderButton" type="button">
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
+              <label class="settings-field" for="promptEditor">
+                Writing instructions
 
-          <div id="modelsContainer">
-            <h3>Registered models</h3>
-            <div id="modelList"></div>
-            <button class="secondary-button" id="addModelButton" type="button">
-              Add model
+                <textarea class="prompt-editor" id="promptEditor" rows="12" spellcheck="false"
+                  aria-label="Writing prompt"></textarea>
+              </label>
+
+              <button class="secondary-button" id="restorePrompt" type="button">
+                Use the built-in prompt
+              </button>
+
+              <p class="settings-help">
+                Built-in prompt files stay unchanged. Customized versions
+                are saved in this computer's local app settings.
+              </p>
+
+            </section>
+          </section>
+
+          <!-- Save area -->
+          <footer class="settings-save-bar">
+
+            <span class="settings-save-status" id="settingsSaveStatus" role="status"></span>
+
+            <button class="primary-button" type="submit">
+              Save settings
             </button>
-          </div>
 
-          <div class="settings-field">
-            <label for="selectedModel">Active writing coach model</label>
-            <select id="selectedModel" name="selected_model_id">
-              <option value="">Select a model</option>
-            </select>
-          </div>
-        </section>
+          </footer>
 
-        <!-- Each mode can keep its built-in server prompt or save a local
-               customized copy without editing the source prompt file. -->
-        <section class="settings-section" aria-labelledby="promptHeading">
-          <h2 id="promptHeading">Writing prompts</h2>
-          <label class="settings-field">Writing mode
-            <select id="promptMode">
-              <option value="blog_post">Blog post</option>
-              <option value="facebook">Facebook</option>
-              <option value="instagram">Instagram</option>
-              <option value="linkedin">LinkedIn</option>
-            </select>
-          </label>
-          <label class="settings-check"><input id="useCustomPrompt" type="checkbox" /> Use a customized prompt for this
-            mode</label>
-          <textarea class="prompt-editor" id="promptEditor" rows="12" spellcheck="false"
-            aria-label="Writing prompt"></textarea>
-          <button class="secondary-button" id="restorePrompt" type="button">Use the built-in prompt</button>
-          <p class="settings-help">Built-in prompt files stay unchanged. Customized versions are saved in this
-            computer's local app settings.</p>
-        </section>
-
-        <!-- Save feedback and the submit action stay together at the end of
-               the form so the user can review changes before persisting them. -->
-        <div class="settings-actions">
-          <span class="settings-save-status" id="settingsSaveStatus" role="status"></span>
-          <button class="primary-button" type="submit">Save settings</button>
-        </div>
-      </form>
-    </section>
+        </form>
+      </section>
+    </div>
   </main>
 </body>
 
