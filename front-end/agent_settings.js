@@ -224,7 +224,7 @@ function closeProviderModal() {
   providerModal.hidden = true;
 }
 
-function addProvider() {
+async function addProvider() {
   const name = newProviderNameInput.value.trim();
   const providerType = newProviderTypeSelect.value;
   const baseUrl = newProviderBaseUrlInput.value.trim();
@@ -234,8 +234,6 @@ function addProvider() {
     return;
   }
 
-  const providerId = crypto.randomUUID();
-
   const apiKeyEnvironment = {
     openai: 'OPENAI_API_KEY',
     anthropic: 'ANTHROPIC_API_KEY',
@@ -244,7 +242,7 @@ function addProvider() {
   };
 
   const provider = {
-    id: providerId,
+    id: crypto.randomUUID(),
     name,
     provider_type: providerType,
     base_url: baseUrl || null,
@@ -253,13 +251,45 @@ function addProvider() {
     enabled: true,
   };
 
-  settingsDraft.providers.push(provider);
+  saveProviderButton.disabled = true;
+  showStatus('Adding provider...');
 
-  renderProviders();
+  try {
+    const result = await requestJson('/api/providers', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(provider),
+    });
 
-  closeProviderModal();
+    // Update the frontend only after the backend confirms success.
+    settingsDraft.providers.push(result.provider);
 
-  showStatus('Provider added. Save settings to apply it.');
+    settingsData.settings.providers =
+      [...settingsDraft.providers];
+
+    settingsData.provider_api_keys_configured =
+      result.provider_api_keys_configured;
+
+    renderProviders();
+
+    closeProviderModal();
+
+    newProviderNameInput.value = '';
+    newProviderBaseUrlInput.value = '';
+
+    showStatus('Provider added and saved successfully.');
+
+  } catch (error) {
+    showStatus(
+      error.message || 'Could not add provider.',
+      true
+    );
+
+  } finally {
+    saveProviderButton.disabled = false;
+  }
 }
 
 function stashPromptEditor() {

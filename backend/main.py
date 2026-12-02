@@ -19,13 +19,13 @@ from backend.prompts import load_system_prompt
 from backend.schemas import ChatRequest, ChatResponse, WritingMode
 from backend.settings_store import (
     LocalSettings,
+    ProviderConfig,
     SettingsUpdate,
     get_provider_api_key,
     load_settings,
     save_settings,
     update_session_api_keys,
 )
-
 
 logger = logging.getLogger(__name__)
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "front-end"
@@ -121,6 +121,49 @@ async def update_settings(request: SettingsUpdate) -> dict[str, object]:
         "provider_api_keys_configured": provider_api_keys_configured,
         "openai_api_key_configured": provider_api_keys_configured.get("openai", False),
         "message": "Settings saved on this computer.",
+    }
+
+@app.post("/api/providers", status_code=201)
+async def add_provider(provider: ProviderConfig) -> dict[str, object]:
+    """Immediately add and persist a new AI provider."""
+
+    allowed_types = {
+        "ollama",
+        "openai",
+        "anthropic",
+        "google",
+        "openrouter",
+    }
+
+    if provider.provider_type not in allowed_types:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported provider type.",
+        )
+
+    settings = load_settings()
+
+    if any(item.id == provider.id for item in settings.providers):
+        raise HTTPException(
+            status_code=409,
+            detail="A provider with this ID already exists.",
+        )
+
+    settings.providers.append(provider)
+
+    save_settings(settings)
+
+    provider_api_keys_configured = {
+        item.id: bool(
+            get_provider_api_key(item.id, item.api_key_env)
+        )
+        for item in settings.providers
+    }
+
+    return {
+        "provider": provider.model_dump(mode="json"),
+        "provider_api_keys_configured": provider_api_keys_configured,
+        "message": "Provider added successfully.",
     }
 
 
