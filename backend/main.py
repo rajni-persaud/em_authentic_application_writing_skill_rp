@@ -255,6 +255,105 @@ async def update_provider(
     }
 
 
+
+@app.put("/api/providers/{provider_id}")
+async def edit_provider(
+    provider_id: str,
+    updated_provider: ProviderConfig,
+) -> dict[str, object]:
+    """Edit and immediately persist an existing provider."""
+
+    allowed_types = {
+        "ollama",
+        "openai",
+        "anthropic",
+        "google",
+        "openrouter",
+    }
+
+    if updated_provider.provider_type not in allowed_types:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported provider type.",
+        )
+
+    if updated_provider.id != provider_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Provider ID cannot be changed.",
+        )
+
+    settings = load_settings()
+
+    provider = next(
+        (item for item in settings.providers if item.id == provider_id),
+        None,
+    )
+
+    if provider is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Provider not found.",
+        )
+
+    provider.name = updated_provider.name
+    provider.provider_type = updated_provider.provider_type
+    provider.base_url = updated_provider.base_url
+    provider.api_key_required = updated_provider.api_key_required
+    provider.api_key_env = updated_provider.api_key_env
+
+    save_settings(settings)
+
+    return {
+        "provider": provider.model_dump(mode="json"),
+        "message": "Provider updated successfully.",
+    }
+
+
+
+@app.delete("/api/providers/{provider_id}")
+async def delete_provider(provider_id: str) -> dict[str, object]:
+    """Delete a provider that has no registered models."""
+
+    settings = load_settings()
+
+    provider = next(
+        (item for item in settings.providers if item.id == provider_id),
+        None,
+    )
+
+    if provider is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Provider not found.",
+        )
+
+    associated_models = [
+        model for model in settings.models
+        if model.provider_id == provider_id
+    ]
+
+    if associated_models:
+        raise HTTPException(
+            status_code=409,
+            detail="Delete this provider's models before deleting the provider.",
+        )
+
+    settings.providers = [
+        item for item in settings.providers
+        if item.id != provider_id
+    ]
+
+    save_settings(settings)
+
+    update_session_api_keys(forget=[provider_id])
+
+    return {
+        "message": "Provider deleted successfully.",
+        "provider_id": provider_id,
+    }
+
+
 @app.patch("/api/models/{model_id}")
 async def update_model(
     model_id: str,
@@ -288,6 +387,100 @@ async def update_model(
         "selected_model_id": settings.selected_model_id,
         "message": "Model status updated successfully.",
     }
+
+
+@app.put("/api/models/{model_id}")
+async def edit_model(
+    model_id: str,
+    updated_model: ModelConfig,
+) -> dict[str, object]:
+    """Edit and immediately persist an existing model."""
+
+    if updated_model.id != model_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Model ID cannot be changed.",
+        )
+
+    settings = load_settings()
+
+    model = next(
+        (item for item in settings.models if item.id == model_id),
+        None,
+    )
+
+    if model is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Model not found.",
+        )
+
+    provider = next(
+        (
+            item for item in settings.providers
+            if item.id == updated_model.provider_id
+        ),
+        None,
+    )
+
+    if provider is None:
+        raise HTTPException(
+            status_code=400,
+            detail="The selected provider does not exist.",
+        )
+
+    if not provider.enabled:
+        raise HTTPException(
+            status_code=400,
+            detail="The selected provider is disabled.",
+        )
+
+    model.name = updated_model.name
+    model.model_name = updated_model.model_name
+    model.provider_id = updated_model.provider_id
+    model.enabled = updated_model.enabled
+
+    save_settings(settings)
+
+    return {
+        "model": model.model_dump(mode="json"),
+        "message": "Model updated successfully.",
+    }
+
+
+@app.delete("/api/models/{model_id}")
+async def delete_model(model_id: str) -> dict[str, object]:
+    """Delete a model and clear it if it is currently selected."""
+
+    settings = load_settings()
+
+    model = next(
+        (item for item in settings.models if item.id == model_id),
+        None,
+    )
+
+    if model is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Model not found.",
+        )
+
+    settings.models = [
+        item for item in settings.models
+        if item.id != model_id
+    ]
+
+    if settings.selected_model_id == model_id:
+        settings.selected_model_id = None
+
+    save_settings(settings)
+
+    return {
+        "model_id": model_id,
+        "selected_model_id": settings.selected_model_id,
+        "message": "Model deleted successfully.",
+    }
+
 
 @app.post("/api/chat", response_model=ChatResponse)
 async def create_chat_turn(request: ChatRequest) -> ChatResponse:
