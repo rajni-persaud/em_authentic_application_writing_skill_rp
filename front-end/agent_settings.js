@@ -179,8 +179,7 @@ function renderModels() {
   selectedModelSelect.value = settingsDraft.selected_model_id || '';
 }
 
-
-function addModel() {
+async function addModel() {
   const profileName = newModelProfileNameInput.value.trim();
   const providerId = newModelProviderSelect.value;
   const modelName = newModelNameInput.value.trim();
@@ -203,12 +202,37 @@ function addModel() {
     enabled: newModelEnabledInput.checked,
   };
 
-  settingsDraft.models.push(model);
+  saveModelButton.disabled = true;
+  showStatus('Adding model...');
 
-  renderModels();
-  closeModelModal();
+  try {
+    const result = await requestJson('/api/models', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(model),
+    });
 
-  showStatus('Model added. Save settings to apply it.');
+    // Update the frontend only after the backend confirms success.
+    settingsDraft.models.push(result.model);
+
+    settingsData.settings.models = [...settingsDraft.models];
+
+    renderModels();
+    closeModelModal();
+
+    showStatus('Model added and saved successfully.');
+
+  } catch (error) {
+    showStatus(
+      error.message || 'Could not add model.',
+      true
+    );
+
+  } finally {
+    saveModelButton.disabled = false;
+  }
 }
 
 function openProviderModal() {

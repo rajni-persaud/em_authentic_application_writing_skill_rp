@@ -19,6 +19,7 @@ from backend.prompts import load_system_prompt
 from backend.schemas import ChatRequest, ChatResponse, WritingMode
 from backend.settings_store import (
     LocalSettings,
+    ModelConfig,
     ProviderConfig,
     SettingsUpdate,
     get_provider_api_key,
@@ -166,6 +167,49 @@ async def add_provider(provider: ProviderConfig) -> dict[str, object]:
         "message": "Provider added successfully.",
     }
 
+@app.post("/api/models", status_code=201)
+async def add_model(model: ModelConfig) -> dict[str, object]:
+    """Immediately add and persist a new AI model."""
+
+    settings = load_settings()
+
+    # Prevent duplicate model IDs.
+    if any(item.id == model.id for item in settings.models):
+        raise HTTPException(
+            status_code=409,
+            detail="A model with this ID already exists.",
+        )
+
+    # Confirm that the selected provider exists.
+    provider = next(
+        (
+            item for item in settings.providers
+            if item.id == model.provider_id
+        ),
+        None,
+    )
+
+    if provider is None:
+        raise HTTPException(
+            status_code=400,
+            detail="The selected provider does not exist.",
+        )
+
+    # Disabled providers cannot receive new models.
+    if not provider.enabled:
+        raise HTTPException(
+            status_code=400,
+            detail="The selected provider is disabled.",
+        )
+
+    settings.models.append(model)
+
+    save_settings(settings)
+
+    return {
+        "model": model.model_dump(mode="json"),
+        "message": "Model added successfully.",
+    }
 
 @app.post("/api/chat", response_model=ChatResponse)
 async def create_chat_turn(request: ChatRequest) -> ChatResponse:
