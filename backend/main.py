@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -209,6 +209,84 @@ async def add_model(model: ModelConfig) -> dict[str, object]:
     return {
         "model": model.model_dump(mode="json"),
         "message": "Model added successfully.",
+    }
+
+@app.patch("/api/providers/{provider_id}")
+async def update_provider(
+    provider_id: str,
+    enabled: bool = Body(..., embed=True),
+) -> dict[str, object]:
+    """Enable or disable a provider and immediately persist the change."""
+
+    settings = load_settings()
+
+    provider = next(
+        (item for item in settings.providers if item.id == provider_id),
+        None,
+    )
+
+    if provider is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Provider not found.",
+        )
+
+    provider.enabled = enabled
+
+    # Clear the active model if it belongs to a provider being disabled.
+    if not enabled:
+        selected_model = next(
+            (
+                model for model in settings.models
+                if model.id == settings.selected_model_id
+            ),
+            None,
+        )
+
+        if selected_model and selected_model.provider_id == provider_id:
+            settings.selected_model_id = None
+
+    save_settings(settings)
+
+    return {
+        "provider": provider.model_dump(mode="json"),
+        "selected_model_id": settings.selected_model_id,
+        "message": "Provider status updated successfully.",
+    }
+
+
+@app.patch("/api/models/{model_id}")
+async def update_model(
+    model_id: str,
+    enabled: bool = Body(..., embed=True),
+) -> dict[str, object]:
+    """Enable or disable a model and immediately persist the change."""
+
+    settings = load_settings()
+
+    model = next(
+        (item for item in settings.models if item.id == model_id),
+        None,
+    )
+
+    if model is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Model not found.",
+        )
+
+    model.enabled = enabled
+
+    # Clear the active selection if this model is being disabled.
+    if not enabled and settings.selected_model_id == model_id:
+        settings.selected_model_id = None
+
+    save_settings(settings)
+
+    return {
+        "model": model.model_dump(mode="json"),
+        "selected_model_id": settings.selected_model_id,
+        "message": "Model status updated successfully.",
     }
 
 @app.post("/api/chat", response_model=ChatResponse)

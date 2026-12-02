@@ -46,6 +46,124 @@ async function requestJson(url, options = {}) {
   return data;
 }
 
+
+function createSettingsToggle(labelText, checked, onChange) {
+  const label = document.createElement('label');
+  label.className = 'settings-toggle';
+
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = checked;
+  input.setAttribute('role', 'switch');
+  input.setAttribute('aria-label', labelText);
+
+  const track = document.createElement('span');
+  track.className = 'settings-toggle-track';
+
+  const text = document.createElement('span');
+  text.textContent = checked ? 'Enabled' : 'Disabled';
+
+  input.addEventListener('change', async () => {
+    text.textContent = input.checked ? 'Enabled' : 'Disabled';
+    await onChange(input.checked, input, text);
+  });
+
+  label.append(input, track, text);
+
+  return label;
+}
+
+
+async function updateProviderEnabled(providerId, enabled, input, text) {
+  input.disabled = true;
+  showStatus('Updating provider...');
+
+  try {
+    const result = await requestJson(
+      `/api/providers/${encodeURIComponent(providerId)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ enabled }),
+      }
+    );
+
+    const index = settingsDraft.providers.findIndex(
+      provider => provider.id === providerId
+    );
+
+    if (index !== -1) {
+      settingsDraft.providers[index] = result.provider;
+    }
+
+    settingsDraft.selected_model_id = result.selected_model_id;
+    settingsData.settings.providers = [...settingsDraft.providers];
+    settingsData.settings.selected_model_id = result.selected_model_id;
+
+    renderProviders();
+    renderModels();
+
+    showStatus('Provider status saved successfully.');
+
+  } catch (error) {
+    input.checked = !enabled;
+    text.textContent = !enabled ? 'Enabled' : 'Disabled';
+
+    showStatus(error.message || 'Could not update provider.', true);
+
+  } finally {
+    input.disabled = false;
+  }
+}
+
+
+async function updateModelEnabled(modelId, enabled, input, text) {
+  input.disabled = true;
+  showStatus('Updating model...');
+
+  try {
+    const result = await requestJson(
+      `/api/models/${encodeURIComponent(modelId)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ enabled }),
+      }
+    );
+
+    const index = settingsDraft.models.findIndex(
+      model => model.id === modelId
+    );
+
+    if (index !== -1) {
+      settingsDraft.models[index] = result.model;
+    }
+
+    settingsDraft.selected_model_id = result.selected_model_id;
+    settingsData.settings.models = [...settingsDraft.models];
+    settingsData.settings.selected_model_id = result.selected_model_id;
+
+    renderModels();
+
+    showStatus('Model status saved successfully.');
+
+  } catch (error) {
+    input.checked = !enabled;
+    text.textContent = !enabled ? 'Enabled' : 'Disabled';
+
+    showStatus(error.message || 'Could not update model.', true);
+
+  } finally {
+    input.disabled = false;
+  }
+}
+
+
+
 function renderProviders() {
   providerList.replaceChildren();
 
@@ -59,9 +177,6 @@ function renderProviders() {
     const type = document.createElement('span');
     type.textContent = provider.provider_type;
 
-    const status = document.createElement('span');
-    status.textContent = provider.enabled ? 'Enabled' : 'Disabled';
-
     const keyStatus = document.createElement('span');
     const isConfigured =
       settingsData.provider_api_keys_configured?.[provider.id] || false;
@@ -70,7 +185,14 @@ function renderProviders() {
       ? (isConfigured ? 'API key configured' : 'API key required')
       : 'No API key required';
 
-    item.append(name, type, status, keyStatus);
+    const toggle = createSettingsToggle(
+      `Enable ${provider.name}`,
+      provider.enabled,
+      (enabled, input, text) =>
+        updateProviderEnabled(provider.id, enabled, input, text)
+    );
+
+    item.append(name, type, keyStatus, toggle);
 
     if (provider.api_key_required) {
       const keyInput = document.createElement('input');
@@ -160,12 +282,18 @@ function renderModels() {
     name.textContent = model.name;
 
     const providerName = document.createElement('span');
-    providerName.textContent = provider ? provider.name : 'Unknown provider';
+    providerName.textContent = provider
+      ? provider.name
+      : 'Unknown provider';
 
-    const status = document.createElement('span');
-    status.textContent = model.enabled ? 'Enabled' : 'Disabled';
+    const toggle = createSettingsToggle(
+      `Enable ${model.name}`,
+      model.enabled,
+      (enabled, input, text) =>
+        updateModelEnabled(model.id, enabled, input, text)
+    );
 
-    item.append(name, providerName, status);
+    item.append(name, providerName, toggle);
     modelList.append(item);
 
     if (model.enabled && provider?.enabled) {
