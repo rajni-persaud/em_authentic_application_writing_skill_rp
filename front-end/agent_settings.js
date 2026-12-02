@@ -10,7 +10,10 @@ const modelList = document.querySelector('#modelList');
 const addProviderButton = document.querySelector('#addProviderButton');
 const addModelButton = document.querySelector('#addModelButton');
 const selectedModelSelect = document.querySelector('#selectedModel');
-const providerFormContainer = document.querySelector('#providerFormContainer');
+// Provider registration modal elements.
+const providerModal = document.querySelector('#providerModal');
+const closeProviderModalButton = document.querySelector('#closeProviderModal');
+
 const newProviderNameInput = document.querySelector('#newProviderName');
 const newProviderTypeSelect = document.querySelector('#newProviderType');
 const newProviderBaseUrlInput = document.querySelector('#newProviderBaseUrl');
@@ -208,6 +211,19 @@ function addModel() {
   showStatus('Model added. Save settings to apply it.');
 }
 
+function openProviderModal() {
+  newProviderNameInput.value = '';
+  newProviderTypeSelect.value = 'ollama';
+  newProviderBaseUrlInput.value = '';
+
+  providerModal.hidden = false;
+  newProviderNameInput.focus();
+}
+
+function closeProviderModal() {
+  providerModal.hidden = true;
+}
+
 function addProvider() {
   const name = newProviderNameInput.value.trim();
   const providerType = newProviderTypeSelect.value;
@@ -241,9 +257,7 @@ function addProvider() {
 
   renderProviders();
 
-  providerFormContainer.hidden = true;
-  newProviderNameInput.value = '';
-  newProviderBaseUrlInput.value = '';
+  closeProviderModal();
 
   showStatus('Provider added. Save settings to apply it.');
 }
@@ -365,18 +379,14 @@ closeModelModalButton.addEventListener('click', closeModelModal);
 
 saveModelButton.addEventListener('click', addModel);
 
-addProviderButton.addEventListener('click', () => {
-  providerFormContainer.hidden = false;
-  newProviderNameInput.focus();
-});
+// Provider modal events.
+addProviderButton.addEventListener('click', openProviderModal);
 
 saveProviderButton.addEventListener('click', addProvider);
 
-cancelProviderButton.addEventListener('click', () => {
-  providerFormContainer.hidden = true;
-  newProviderNameInput.value = '';
-  newProviderBaseUrlInput.value = '';
-});
+cancelProviderButton.addEventListener('click', closeProviderModal);
+
+closeProviderModalButton.addEventListener('click', closeProviderModal);
 
 selectedModelSelect.addEventListener('change', () => {
   settingsDraft.selected_model_id = selectedModelSelect.value || null;

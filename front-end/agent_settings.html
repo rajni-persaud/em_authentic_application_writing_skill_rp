@@ -108,45 +108,65 @@
 
                   <div id="providerList"></div>
 
-                  <!-- Provider registration form -->
-                  <div id="providerFormContainer" hidden>
+                  <!-- Add Provider Modal -->
+                  <div class="settings-modal-overlay" id="providerModal" hidden>
 
-                    <h3>Register a provider</h3>
+                    <div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="providerModalTitle">
 
-                    <label class="settings-field">
-                      Provider name
+                      <div class="settings-modal-header">
+                        <div>
+                          <p class="settings-eyebrow">PROVIDER CONFIGURATION</p>
 
-                      <input id="newProviderName" type="text" maxlength="80" placeholder="e.g. My Ollama Server" />
-                    </label>
+                          <h3 id="providerModalTitle">Add provider</h3>
 
-                    <label class="settings-field">
-                      Provider type
+                          <p class="settings-help">
+                            Configure an AI provider to connect your writing coach
+                            to an AI service.
+                          </p>
+                        </div>
 
-                      <select id="newProviderType">
-                        <option value="ollama">Ollama</option>
-                        <option value="openai">OpenAI</option>
-                        <option value="anthropic">Anthropic</option>
-                        <option value="google">Google Gemini</option>
-                        <option value="openrouter">OpenRouter</option>
-                      </select>
-                    </label>
+                        <button type="button" class="settings-modal-close" id="closeProviderModal"
+                          aria-label="Close modal">
+                          &times;
+                        </button>
+                      </div>
 
-                    <label class="settings-field">
-                      Base URL (optional)
+                      <div class="settings-field">
+                        <label for="newProviderName">Provider name</label>
 
-                      <input id="newProviderBaseUrl" type="url" maxlength="500"
-                        placeholder="Leave blank to use the provider default" />
-                    </label>
+                        <input id="newProviderName" type="text" maxlength="80" placeholder="e.g. My Ollama Server" />
+                      </div>
 
-                    <div class="settings-form-actions">
+                      <div class="settings-field">
+                        <label for="newProviderType">Provider type</label>
 
-                      <button class="primary-button" id="saveProviderButton" type="button">
-                        Register provider
-                      </button>
+                        <select id="newProviderType">
+                          <option value="ollama">Ollama</option>
+                          <option value="openai">OpenAI</option>
+                          <option value="anthropic">Anthropic</option>
+                          <option value="google">Google Gemini</option>
+                          <option value="openrouter">OpenRouter</option>
+                        </select>
+                      </div>
 
-                      <button class="secondary-button" id="cancelProviderButton" type="button">
-                        Cancel
-                      </button>
+                      <div class="settings-field">
+                        <label for="newProviderBaseUrl">Base URL (optional)</label>
+
+                        <input id="newProviderBaseUrl" type="url" maxlength="500"
+                          placeholder="Leave blank to use the provider default" />
+                      </div>
+
+                      <div class="settings-form-actions">
+
+                        <button class="secondary-button" id="cancelProviderButton" type="button">
+                          Cancel
+                        </button>
+
+                        <button class="primary-button" id="saveProviderButton" type="button">
+                          Add provider
+                        </button>
+
+                      </div>
 
                     </div>
                   </div>
