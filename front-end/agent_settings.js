@@ -31,6 +31,9 @@ const closeModelModalButton = document.querySelector('#closeModelModal');
 
 let settingsData = null;
 let settingsDraft = null;
+let editingProviderId = null;
+
+const providerModalTitle = document.querySelector('#providerModalTitle');
 
 const PROMPT_MODE_STORAGE_KEY = 'writingCoachSelectedPromptMode';
 
@@ -192,7 +195,30 @@ function renderProviders() {
         updateProviderEnabled(provider.id, enabled, input, text)
     );
 
-    item.append(name, type, keyStatus, toggle);
+    const actions = document.createElement('div');
+    actions.className = 'settings-item-actions';
+
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'secondary-button';
+    editButton.textContent = 'Edit';
+
+    editButton.addEventListener('click', () => {
+      openEditProviderModal(provider.id);
+    });
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'secondary-button';
+    deleteButton.textContent = 'Delete';
+
+    deleteButton.addEventListener('click', () => {
+      deleteProvider(provider.id);
+    });
+
+    actions.append(editButton, deleteButton);
+
+    item.append(name, type, keyStatus, toggle, actions);
 
     if (provider.api_key_required) {
       const keyInput = document.createElement('input');
@@ -364,9 +390,37 @@ async function addModel() {
 }
 
 function openProviderModal() {
+  editingProviderId = null;
+
+  providerModalTitle.textContent = 'Add provider';
+  saveProviderButton.textContent = 'Add provider';
+
   newProviderNameInput.value = '';
   newProviderTypeSelect.value = 'ollama';
   newProviderBaseUrlInput.value = '';
+
+  providerModal.hidden = false;
+  newProviderNameInput.focus();
+}
+
+function openEditProviderModal(providerId) {
+  const provider = settingsDraft.providers.find(
+    item => item.id === providerId
+  );
+
+  if (!provider) {
+    showStatus('Provider not found.', true);
+    return;
+  }
+
+  editingProviderId = providerId;
+
+  providerModalTitle.textContent = 'Edit provider';
+  saveProviderButton.textContent = 'Save changes';
+
+  newProviderNameInput.value = provider.name;
+  newProviderTypeSelect.value = provider.provider_type;
+  newProviderBaseUrlInput.value = provider.base_url || '';
 
   providerModal.hidden = false;
   newProviderNameInput.focus();
@@ -393,54 +447,138 @@ async function addProvider() {
     openrouter: 'OPENROUTER_API_KEY',
   };
 
+  const isEditing = Boolean(editingProviderId);
+
+  const existingProvider = isEditing
+    ? settingsDraft.providers.find(
+        provider => provider.id === editingProviderId
+      )
+    : null;
+
+  if (isEditing && !existingProvider) {
+    showStatus('Provider not found.', true);
+    return;
+  }
+
   const provider = {
-    id: crypto.randomUUID(),
+    id: isEditing ? editingProviderId : crypto.randomUUID(),
     name,
     provider_type: providerType,
     base_url: baseUrl || null,
     api_key_required: providerType !== 'ollama',
     api_key_env: apiKeyEnvironment[providerType] || null,
-    enabled: true,
+    enabled: isEditing ? existingProvider.enabled : true,
   };
 
   saveProviderButton.disabled = true;
-  showStatus('Adding provider...');
+  showStatus(isEditing ? 'Updating provider...' : 'Adding provider...');
 
   try {
-    const result = await requestJson('/api/providers', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(provider),
-    });
+    const result = await requestJson(
+      isEditing
+        ? `/api/providers/${encodeURIComponent(editingProviderId)}`
+        : '/api/providers',
+      {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(provider),
+      }
+    );
 
-    // Update the frontend only after the backend confirms success.
-    settingsDraft.providers.push(result.provider);
+    const index = settingsDraft.providers.findIndex(
+      item => item.id === result.provider.id
+    );
 
-    settingsData.settings.providers =
-      [...settingsDraft.providers];
+    if (index !== -1) {
+      settingsDraft.providers[index] = result.provider;
+    } else {
+      settingsDraft.providers.push(result.provider);
+    }
 
-    settingsData.provider_api_keys_configured =
-      result.provider_api_keys_configured;
+    settingsData.settings.providers = [...settingsDraft.providers];
 
     renderProviders();
+    renderModels();
 
     closeProviderModal();
+
+    editingProviderId = null;
 
     newProviderNameInput.value = '';
     newProviderBaseUrlInput.value = '';
 
-    showStatus('Provider added and saved successfully.');
+    showStatus(
+      isEditing
+        ? 'Provider updated successfully.'
+        : 'Provider added and saved successfully.'
+    );
 
   } catch (error) {
     showStatus(
-      error.message || 'Could not add provider.',
+      error.message || 'Could not save provider.',
       true
     );
 
   } finally {
     saveProviderButton.disabled = false;
+  }
+}
+
+async function deleteProvider(providerId) {
+  const provider = settingsDraft.providers.find(
+    item => item.id === providerId
+  );
+
+  if (!provider) {
+    showStatus('Provider not found.', true);
+    return;
+  }
+
+  const associatedModels = settingsDraft.models.filter(
+    model => model.provider_id === providerId
+  );
+
+  if (associatedModels.length > 0) {
+    showStatus(
+      `Cannot delete ${provider.name}. Delete its ${associatedModels.length} associated model(s) first.`,
+      true
+    );
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${provider.name}"?\n\nThis action cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  showStatus('Deleting provider...');
+
+  try {
+    await requestJson(
+      `/api/providers/${encodeURIComponent(providerId)}`,
+      { method: 'DELETE' }
+    );
+
+    settingsDraft.providers = settingsDraft.providers.filter(
+      item => item.id !== providerId
+    );
+
+    settingsData.settings.providers = [...settingsDraft.providers];
+
+    if (settingsData.provider_api_keys_configured) {
+      delete settingsData.provider_api_keys_configured[providerId];
+    }
+
+    renderProviders();
+    renderModels();
+
+    showStatus('Provider deleted successfully.');
+
+  } catch (error) {
+    showStatus(error.message || 'Could not delete provider.', true);
   }
 }
 

@@ -846,7 +846,13 @@ h1 { font-size: clamp(30px, 4.4vw, 43px); font-weight: 600; line-height: 1.18; }
   cursor: wait;
 }
 
-
+.settings-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
 
 /* ========================================
    Providers and Models dashboard
