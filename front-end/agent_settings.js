@@ -31,9 +31,12 @@ const closeModelModalButton = document.querySelector('#closeModelModal');
 
 let settingsData = null;
 let settingsDraft = null;
-let editingProviderId = null;
 
+let editingProviderId = null;
 const providerModalTitle = document.querySelector('#providerModalTitle');
+
+let editingModelId = null;
+const modelModalTitle = document.querySelector('#modelModalTitle');
 
 const PROMPT_MODE_STORAGE_KEY = 'writingCoachSelectedPromptMode';
 
@@ -269,9 +272,13 @@ function renderModelProviderOptions() {
     });
 }
 
-
 function openModelModal() {
+  editingModelId = null;
+
   renderModelProviderOptions();
+
+  modelModalTitle.textContent = 'Add model';
+  saveModelButton.textContent = 'Add model';
 
   newModelProfileNameInput.value = '';
   newModelProviderSelect.value = '';
@@ -282,10 +289,43 @@ function openModelModal() {
   newModelProfileNameInput.focus();
 }
 
-function closeModelModal() {
-  modelModal.hidden = true;
+function openEditModelModal(modelId) {
+  const model = settingsDraft.models.find(
+    item => item.id === modelId
+  );
+
+  if (!model) {
+    showStatus('Model not found.', true);
+    return;
+  }
+
+  editingModelId = modelId;
+
+  renderModelProviderOptions();
+
+  modelModalTitle.textContent = 'Edit model';
+  saveModelButton.textContent = 'Save changes';
+
+  newModelProfileNameInput.value = model.name;
+  newModelProviderSelect.value = model.provider_id;
+  newModelNameInput.value = model.model_name;
+  newModelEnabledInput.checked = model.enabled;
+
+  if (newModelProviderSelect.value !== model.provider_id) {
+    showStatus(
+      'This model belongs to a disabled provider. Select an enabled provider to edit it.',
+      true
+    );
+  }
+
+  modelModal.hidden = false;
+  newModelProfileNameInput.focus();
 }
 
+function closeModelModal() {
+  modelModal.hidden = true;
+  editingModelId = null;
+}
 
 function renderModels() {
   modelList.replaceChildren();
@@ -319,7 +359,30 @@ function renderModels() {
         updateModelEnabled(model.id, enabled, input, text)
     );
 
-    item.append(name, providerName, toggle);
+    const actions = document.createElement('div');
+    actions.className = 'settings-item-actions';
+
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'secondary-button';
+    editButton.textContent = 'Edit';
+
+    editButton.addEventListener('click', () => {
+      openEditModelModal(model.id);
+    });
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'secondary-button';
+    deleteButton.textContent = 'Delete';
+
+    deleteButton.addEventListener('click', () => {
+      deleteModel(model.id);
+    });
+
+    actions.append(editButton, deleteButton);
+
+    item.append(name, providerName, toggle, actions);
     modelList.append(item);
 
     if (model.enabled && provider?.enabled) {
@@ -333,13 +396,14 @@ function renderModels() {
   selectedModelSelect.value = settingsDraft.selected_model_id || '';
 }
 
+
 async function addModel() {
   const profileName = newModelProfileNameInput.value.trim();
   const providerId = newModelProviderSelect.value;
   const modelName = newModelNameInput.value.trim();
 
   if (!providerId) {
-    showStatus('Select a provider for this model.', true);
+    showStatus('Select an enabled provider for this model.', true);
     return;
   }
 
@@ -348,8 +412,21 @@ async function addModel() {
     return;
   }
 
+  const isEditing = Boolean(editingModelId);
+
+  const existingModel = isEditing
+    ? settingsDraft.models.find(
+        model => model.id === editingModelId
+      )
+    : null;
+
+  if (isEditing && !existingModel) {
+    showStatus('Model not found.', true);
+    return;
+  }
+
   const model = {
-    id: crypto.randomUUID(),
+    id: isEditing ? editingModelId : crypto.randomUUID(),
     name: profileName || modelName,
     model_name: modelName,
     provider_id: providerId,
@@ -357,30 +434,54 @@ async function addModel() {
   };
 
   saveModelButton.disabled = true;
-  showStatus('Adding model...');
+
+  showStatus(isEditing ? 'Updating model...' : 'Adding model...');
 
   try {
-    const result = await requestJson('/api/models', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(model),
-    });
+    const result = await requestJson(
+      isEditing
+        ? `/api/models/${encodeURIComponent(editingModelId)}`
+        : '/api/models',
+      {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(model),
+      }
+    );
 
-    // Update the frontend only after the backend confirms success.
-    settingsDraft.models.push(result.model);
+    const index = settingsDraft.models.findIndex(
+      item => item.id === result.model.id
+    );
+
+    if (index !== -1) {
+      settingsDraft.models[index] = result.model;
+    } else {
+      settingsDraft.models.push(result.model);
+    }
+
+    if (isEditing) {
+      settingsDraft.selected_model_id = result.selected_model_id;
+      settingsData.settings.selected_model_id = result.selected_model_id;
+    }
 
     settingsData.settings.models = [...settingsDraft.models];
 
     renderModels();
-    closeModelModal();
 
-    showStatus('Model added and saved successfully.');
+    closeModelModal();
+    editingModelId = null;
+
+    showStatus(
+      isEditing
+        ? 'Model updated and saved successfully.'
+        : 'Model added and saved successfully.'
+    );
 
   } catch (error) {
     showStatus(
-      error.message || 'Could not add model.',
+      error.message || 'Could not save model.',
       true
     );
 
@@ -388,6 +489,53 @@ async function addModel() {
     saveModelButton.disabled = false;
   }
 }
+
+
+async function deleteModel(modelId) {
+  const model = settingsDraft.models.find(
+    item => item.id === modelId
+  );
+
+  if (!model) {
+    showStatus('Model not found.', true);
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${model.name}"?\n\nThis action cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  showStatus('Deleting model...');
+
+  try {
+    const result = await requestJson(
+      `/api/models/${encodeURIComponent(modelId)}`,
+      { method: 'DELETE' }
+    );
+
+    settingsDraft.models = settingsDraft.models.filter(
+      item => item.id !== modelId
+    );
+
+    settingsDraft.selected_model_id = result.selected_model_id;
+
+    settingsData.settings.models = [...settingsDraft.models];
+    settingsData.settings.selected_model_id = result.selected_model_id;
+
+    renderModels();
+
+    showStatus('Model deleted successfully.');
+
+  } catch (error) {
+    showStatus(
+      error.message || 'Could not delete model.',
+      true
+    );
+  }
+}
+
 
 function openProviderModal() {
   editingProviderId = null;

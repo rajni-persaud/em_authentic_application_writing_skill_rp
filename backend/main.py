@@ -440,10 +440,13 @@ async def edit_model(
     model.provider_id = updated_model.provider_id
     model.enabled = updated_model.enabled
 
-    save_settings(settings)
+    if (settings.selected_model_id == model_id and (not model.enabled or not provider.enabled)):
+        settings.selected_model_id = None
+        save_settings(settings)
 
     return {
         "model": model.model_dump(mode="json"),
+        "selected_model_id": settings.selected_model_id,
         "message": "Model updated successfully.",
     }
 
