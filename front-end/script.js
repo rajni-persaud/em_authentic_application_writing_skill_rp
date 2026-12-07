@@ -19,6 +19,7 @@ const historyEl = document.querySelector('#chatHistory');
 const chatSearchInput = document.querySelector('#chatSearch');
 const welcome = document.querySelector('#welcome');
 const messagesEl = document.querySelector('#messages');
+const conversationEl = document.querySelector('#conversation');
 const composerWrap = document.querySelector('#composerWrap');
 const composerForm = document.querySelector('#composerForm');
 const messageInput = document.querySelector('#messageInput');
@@ -302,7 +303,7 @@ function renderMessages(chat) {
   for (const message of chat.messages) appendMessage(message.role, message.content);
 
   if (sendingChatIds.has(chat.id)) appendMessage('assistant', 'Thinking…');
-  messagesEl.scrollTop = messagesEl.scrollHeight;
+  conversationEl.scrollTop = conversationEl.scrollHeight;
 }
 
 function renderHistory() {
