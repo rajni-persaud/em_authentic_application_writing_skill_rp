@@ -1099,3 +1099,72 @@ h1 { font-size: clamp(30px, 4.4vw, 43px); font-weight: 600; line-height: 1.18; }
     width: 100%;
   }
 }
+
+
+/* ========================================
+   Markdown formatting inside AI responses
+======================================== */
+
+.message-row.assistant .message-content {
+  white-space: normal;
+  line-height: 1.55;
+}
+
+/* Paragraph spacing */
+.message-row.assistant .message-content p {
+  margin: 0 0 10px;
+}
+
+.message-row.assistant .message-content p:last-child {
+  margin-bottom: 0;
+}
+
+/* Bold text */
+.message-row.assistant .message-content strong {
+  font-weight: 650;
+}
+
+/* Headings */
+.message-row.assistant .message-content h1,
+.message-row.assistant .message-content h2,
+.message-row.assistant .message-content h3 {
+  margin: 14px 0 6px;
+  line-height: 1.35;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/* Bullet and numbered lists */
+.message-row.assistant .message-content ul,
+.message-row.assistant .message-content ol {
+  margin: 4px 0 10px;
+  padding-left: 23px;
+}
+
+.message-row.assistant .message-content li {
+  margin-bottom: 4px;
+  padding-left: 2px;
+}
+
+.message-row.assistant .message-content li:last-child {
+  margin-bottom: 0;
+}
+
+/* Blockquotes */
+.message-row.assistant .message-content blockquote {
+  margin: 5px 0 10px;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--accent);
+  color: #66685f;
+}
+
+.message-row.assistant .message-content blockquote p {
+  margin: 0;
+}
+
+/* Horizontal dividers */
+.message-row.assistant .message-content hr {
+  margin: 12px 0;
+  border: 0;
+  border-top: 1px solid #e7e7e2;
+}

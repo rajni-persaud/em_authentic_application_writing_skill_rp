@@ -276,8 +276,6 @@ function startChatRename(chat, titleButton) {
 }
 
 function appendMessage(role, content) {
-  // Build message elements with textContent so text from the model/user is
-  // displayed literally rather than interpreted as HTML.
   const row = document.createElement('div');
   row.className = `message-row ${role}`;
 
@@ -291,7 +289,16 @@ function appendMessage(role, content) {
 
   const text = document.createElement('div');
   text.className = 'message-content';
-  text.textContent = content;
+
+  if (role === 'assistant') {
+    // Convert Markdown to HTML and sanitise it before displaying.
+    const html = marked.parse(content);
+    text.innerHTML = DOMPurify.sanitize(html);
+  } else {
+    // Keep user messages as plain text for safety.
+    text.textContent = content;
+  }
+
   row.append(text);
   messagesEl.append(row);
 }
