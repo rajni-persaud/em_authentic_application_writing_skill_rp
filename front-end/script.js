@@ -1,3 +1,5 @@
+import { makeId } from './shared/utilities.js';
+
 // These mode identifiers are the API contract values. Keep them in sync with
 // WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
 const MODES = {
@@ -84,12 +86,6 @@ function showNotice(message) {
   notice.textContent = message;
   window.clearTimeout(showNotice.timeoutId);
   showNotice.timeoutId = window.setTimeout(() => notice.remove(), 4200);
-}
-
-function makeId() {
-  // Prefer the browser's UUID generator; use a timestamp/random fallback for
-  // browsers that do not provide crypto.randomUUID().
-  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 function openModePicker(trigger) {
