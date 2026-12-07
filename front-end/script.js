@@ -1,4 +1,5 @@
 import { makeId } from './shared/utilities.js';
+import { showNotice } from './shared/notifications.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
 // WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
@@ -71,21 +72,6 @@ function persistChats() {
   } catch {
     showNotice('This browser could not save chat history. You can keep using this page until it is closed.');
   }
-}
-
-function showNotice(message) {
-  // Display short-lived notices for storage or network errors without
-  // replacing the user's conversation.
-  let notice = document.querySelector('.temporary-notice');
-  if (!notice) {
-    notice = document.createElement('div');
-    notice.className = 'temporary-notice';
-    notice.setAttribute('role', 'status');
-    document.body.append(notice);
-  }
-  notice.textContent = message;
-  window.clearTimeout(showNotice.timeoutId);
-  showNotice.timeoutId = window.setTimeout(() => notice.remove(), 4200);
 }
 
 function openModePicker(trigger) {
