@@ -5,6 +5,10 @@ import {
   persistChats
 } from './features/chat/chat-history.js';
 import { renderMessages } from './features/chat/chat-messages.js';
+import {
+  openMobileSidebar,
+  closeMobileSidebar
+} from './features/navigation/mobile-sidebar.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
 // WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
@@ -109,7 +113,7 @@ function createChat(mode) {
   persistChats(chats, STORAGE_KEY);
   render();
   closeModePicker();
-  closeMobileSidebar();
+  closeMobileSidebar(sidebar, mobileScrim);
   messageInput.focus();
 
   // Start the assistant turn immediately after a mode is selected. The
@@ -302,7 +306,7 @@ function renderHistory() {
     button.addEventListener('click', () => {
       activeChatId = chat.id;
       render();
-      closeMobileSidebar();
+      closeMobileSidebar(sidebar, mobileScrim);
       messageInput.focus();
     });
 
@@ -539,17 +543,6 @@ function resizeInput() {
   messageInput.style.height = `${Math.min(messageInput.scrollHeight, 170)}px`;
 }
 
-function openMobileSidebar() {
-  // On small screens the sidebar slides over the chat and a scrim closes it.
-  sidebar.classList.add('open');
-  mobileScrim.hidden = false;
-}
-
-function closeMobileSidebar() {
-  sidebar.classList.remove('open');
-  mobileScrim.hidden = true;
-}
-
 // Wire the page controls to their behaviors. Mode buttons pass their
 // data-mode value (blog_post/facebook/instagram/linkedin) to createChat().
 
@@ -581,7 +574,7 @@ document.addEventListener('keydown', (event) => {
   // keyboard users do not tab into the obscured page behind it.
   if (event.key === 'Escape') {
     closeModePicker();
-    closeMobileSidebar();
+    closeMobileSidebar(sidebar, mobileScrim);
     document.querySelectorAll('.chat-dropdown').forEach((menu) => {
       menu.hidden = true;
     });
@@ -604,9 +597,22 @@ document.addEventListener('keydown', (event) => {
     }
   }
 });
-document.querySelector('#openSidebar').addEventListener('click', openMobileSidebar);
-document.querySelector('#closeSidebar').addEventListener('click', closeMobileSidebar);
-mobileScrim.addEventListener('click', closeMobileSidebar);
+
+document.querySelector('#openSidebar').addEventListener(
+  'click',
+  () => openMobileSidebar(sidebar, mobileScrim)
+);
+
+document.querySelector('#closeSidebar').addEventListener(
+  'click',
+  () => closeMobileSidebar(sidebar, mobileScrim)
+);
+
+mobileScrim.addEventListener(
+  'click',
+  () => closeMobileSidebar(sidebar, mobileScrim)
+);
+
 composerForm.addEventListener('submit', (event) => {
   event.preventDefault();
   sendMessage();
