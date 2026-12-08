@@ -4,6 +4,7 @@ import {
   readChats,
   persistChats
 } from './features/chat/chat-history.js';
+import { renderMessages } from './features/chat/chat-messages.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
 // WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
@@ -240,43 +241,6 @@ function startChatRename(chat, titleButton) {
   });
 }
 
-function appendMessage(role, content) {
-  const row = document.createElement('div');
-  row.className = `message-row ${role}`;
-
-  if (role === 'assistant') {
-    const avatar = document.createElement('div');
-    avatar.className = 'message-avatar';
-    avatar.setAttribute('aria-hidden', 'true');
-    avatar.textContent = 'v';
-    row.append(avatar);
-  }
-
-  const text = document.createElement('div');
-  text.className = 'message-content';
-
-  if (role === 'assistant') {
-    // Convert Markdown to HTML and sanitise it before displaying.
-    const html = marked.parse(content);
-    text.innerHTML = DOMPurify.sanitize(html);
-  } else {
-    // Keep user messages as plain text for safety.
-    text.textContent = content;
-  }
-
-  row.append(text);
-  messagesEl.append(row);
-}
-
-function renderMessages(chat) {
-  // Redraw the active conversation from its saved message array. Thinking is
-  // transient UI feedback, so it is rendered separately from chat.messages.
-  messagesEl.replaceChildren();
-  for (const message of chat.messages) appendMessage(message.role, message.content);
-
-  if (sendingChatIds.has(chat.id)) appendMessage('assistant', 'Thinking…');
-  conversationEl.scrollTop = conversationEl.scrollHeight;
-}
 
 function renderHistory() {
   // Recreate the sidebar buttons from current chat state. Each button switches
@@ -477,7 +441,13 @@ function render() {
 
   if (chat) {
     selectedModeEl.textContent = MODES[chat.mode].label;
-    renderMessages(chat);
+    renderMessages(chat, {
+      messagesEl,
+      conversationEl,
+      sendingChatIds,
+      marked,
+      DOMPurify
+    });
   } else {
     selectedModeEl.textContent = '';
     messagesEl.replaceChildren();
