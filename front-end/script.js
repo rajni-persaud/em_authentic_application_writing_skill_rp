@@ -1,5 +1,9 @@
 import { makeId } from './shared/utilities.js';
 import { showNotice } from './shared/notifications.js';
+import {
+  readChats,
+  persistChats
+} from './features/chat/chat-history.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
 // WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
@@ -46,33 +50,12 @@ let chatPendingDeletion = null;
 
 // App state lives in this page. Chat content is also saved in localStorage so
 // it survives a page refresh on this browser, but there is no server database.
-let chats = readChats();
+let chats = readChats(STORAGE_KEY, MODES);
 let activeChatId = null;
 let returnFocusTo = null;
 // A set supports an in-flight request per chat and lets the UI show its
 // "Thinking…" state without adding that temporary text to the real history.
 const sendingChatIds = new Set();
-
-function readChats() {
-  // localStorage can be empty, malformed, or unavailable (for example in
-  // some private/file contexts). Fall back to an empty list in those cases.
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed.filter((chat) => chat && MODES[chat.mode] && Array.isArray(chat.messages)) : [];
-  } catch {
-    return [];
-  }
-}
-
-function persistChats() {
-  // Save only in this browser. The backend receives history with each request
-  // but does not persist it between app/server runs.
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
-  } catch {
-    showNotice('This browser could not save chat history. You can keep using this page until it is closed.');
-  }
-}
 
 function openModePicker(trigger) {
   // Remember the button that opened the modal so keyboard focus can return to
@@ -122,7 +105,7 @@ function createChat(mode) {
   };
   chats.unshift(chat);
   activeChatId = chat.id;
-  persistChats();
+  persistChats(chats, STORAGE_KEY);
   render();
   closeModePicker();
   closeMobileSidebar();
@@ -187,7 +170,7 @@ confirmDeleteButton.addEventListener('click', () => {
 
   chats = chats.filter(chat => chat.id !== chatId);
 
-  persistChats();
+  persistChats(chats, STORAGE_KEY);
   renderHistory();
 
   closeDeleteDialog();
@@ -229,7 +212,7 @@ function startChatRename(chat, titleButton) {
       if (newTitle) {
         chat.title = newTitle;
         chat.titleManuallyEdited = true;
-        persistChats();
+        persistChats(chats, STORAGE_KEY);
       }
     }
 
@@ -414,7 +397,7 @@ function renderHistory() {
         else if (item.action === 'pin') {
           chat.pinned = !chat.pinned;
 
-          persistChats();
+          persistChats(chats, STORAGE_KEY);
           renderHistory();
         }
 
@@ -542,7 +525,7 @@ async function requestAssistantReply(chat) {
 
     chat.chatId = data.chat_id || chat.id;
     chat.messages.push({ role: 'assistant', content: data.reply });
-    persistChats();
+    persistChats(chats, STORAGE_KEY);
   } catch (error) {
     // Keep the conversation available if the backend or selected provider fails.
     // The temporary notice explains why no assistant response was added.
@@ -568,7 +551,7 @@ function sendMessage() {
   messageInput.value = '';
   resizeInput();
   updateSendButton();
-  persistChats();
+  persistChats(chats, STORAGE_KEY);
   render();
 
   requestAssistantReply(chat);
