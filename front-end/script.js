@@ -22,6 +22,10 @@ import {
 import {
   sendMessage as sendMessageModule
 } from './features/chat/message-handler.js';
+import {
+  updateSendButton as updateSendButtonModule,
+  resizeInput as resizeInputModule
+} from './features/chat/chat-composer.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
 // WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
@@ -243,15 +247,16 @@ function sendMessage() {
 }
 
 function updateSendButton() {
-  // Prevent an empty submission and a second simultaneous request in the same
-  // conversation. Sending in another chat remains possible.
-  sendButton.disabled = messageInput.value.trim().length === 0 || sendingChatIds.has(activeChatId);
+  updateSendButtonModule({
+    sendButton,
+    messageInput,
+    sendingChatIds,
+    getActiveChatId: () => activeChatId
+  });
 }
 
 function resizeInput() {
-  // Grow the textarea with typed content up to the CSS maximum height.
-  messageInput.style.height = 'auto';
-  messageInput.style.height = `${Math.min(messageInput.scrollHeight, 170)}px`;
+  resizeInputModule(messageInput);
 }
 
 // Wire the page controls to their behaviors. Mode buttons pass their
