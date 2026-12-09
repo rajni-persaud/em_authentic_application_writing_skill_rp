@@ -7,7 +7,8 @@ import {
 import { renderMessages } from './features/chat/chat-messages.js';
 import {
   openMobileSidebar,
-  closeMobileSidebar
+  closeMobileSidebar,
+  setupMobileSidebar
 } from './features/navigation/mobile-sidebar.js';
 import { fetchSettingsData } from './shared/api.js';
 import { updateProviderLabels } from './features/providers/provider-labels.js';
@@ -283,20 +284,12 @@ document.addEventListener('keydown', (event) => {
   trapModePickerFocus(event, modal);
 });
 
-document.querySelector('#openSidebar').addEventListener(
-  'click',
-  () => openMobileSidebar(sidebar, mobileScrim)
-);
-
-document.querySelector('#closeSidebar').addEventListener(
-  'click',
-  () => closeMobileSidebar(sidebar, mobileScrim)
-);
-
-mobileScrim.addEventListener(
-  'click',
-  () => closeMobileSidebar(sidebar, mobileScrim)
-);
+setupMobileSidebar({
+  openButton: document.querySelector('#openSidebar'),
+  closeButton: document.querySelector('#closeSidebar'),
+  sidebar,
+  mobileScrim
+});
 
 setupChatComposer({
   composerForm,

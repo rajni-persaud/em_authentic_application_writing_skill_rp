@@ -26,3 +26,28 @@ export function closeMobileSidebar(sidebar, mobileScrim) {
   sidebar.classList.remove('open');
   mobileScrim.hidden = true;
 }
+
+
+/**
+ * Sets up the mobile sidebar event listeners.
+ *
+ * @param {Object} dependencies - Required sidebar elements.
+ */
+export function setupMobileSidebar({
+  openButton,
+  closeButton,
+  sidebar,
+  mobileScrim
+}) {
+  openButton.addEventListener('click', () => {
+    openMobileSidebar(sidebar, mobileScrim);
+  });
+
+  closeButton.addEventListener('click', () => {
+    closeMobileSidebar(sidebar, mobileScrim);
+  });
+
+  mobileScrim.addEventListener('click', () => {
+    closeMobileSidebar(sidebar, mobileScrim);
+  });
+}
