@@ -23,10 +23,8 @@ export function renderChatHistory({
     messageInput,
     render,
     startChatRename,
-    persistChats,
-    STORAGE_KEY,
     openDeleteDialog,
-    refreshHistory,
+    onToggleChatPin,
     onSelectChat
 }) {
     // Recreate the sidebar buttons from current chat state. Each button switches
@@ -141,10 +139,10 @@ export function renderChatHistory({
                 }
 
                 else if (item.action === 'pin') {
-                    chat.pinned = !chat.pinned;
+                    dropdown.hidden = true;
+                    menuButton.setAttribute('aria-expanded', 'false');
 
-                    persistChats(chats, STORAGE_KEY);
-                    refreshHistory();
+                    onToggleChatPin(chat);
                 }
 
                 else if (item.action === 'delete') {
@@ -220,15 +218,15 @@ export function renderChatHistory({
  * a conversation row and resets their accessibility state.
  */
 export function setupChatHistoryDismissal() {
-  document.addEventListener('click', (event) => {
-    if (!event.target.closest('.history-row')) {
-      document.querySelectorAll('.chat-dropdown').forEach((menu) => {
-        menu.hidden = true;
-      });
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest('.history-row')) {
+            document.querySelectorAll('.chat-dropdown').forEach((menu) => {
+                menu.hidden = true;
+            });
 
-      document.querySelectorAll('.chat-menu-button').forEach((button) => {
-        button.setAttribute('aria-expanded', 'false');
-      });
-    }
-  });
+            document.querySelectorAll('.chat-menu-button').forEach((button) => {
+                button.setAttribute('aria-expanded', 'false');
+            });
+        }
+    });
 }

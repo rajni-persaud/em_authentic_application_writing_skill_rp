@@ -170,3 +170,33 @@ export function updateChatTitle(chat) {
     ? `${plain.slice(0, 30).trimEnd()}…`
     : plain;
 }
+
+
+/**
+ * Toggles the pinned status of a conversation.
+ *
+ * Updates the conversation, saves the chat history, and refreshes
+ * the sidebar so the conversation appears in the correct section.
+ *
+ * @param {Object} chat - The conversation being pinned or unpinned.
+ * @param {Object} dependencies - Required application data and functions.
+ * @param {Array} dependencies.chats - The current conversation list.
+ * @param {Function} dependencies.persistChats - Saves conversations to storage.
+ * @param {string} dependencies.STORAGE_KEY - The localStorage key.
+ * @param {Function} dependencies.refreshHistory - Refreshes the sidebar.
+ */
+export function toggleChatPin(chat, {
+  chats,
+  persistChats,
+  STORAGE_KEY,
+  refreshHistory
+}) {
+  // Toggle the conversation's pinned status.
+  chat.pinned = !chat.pinned;
+
+  // Save the updated conversation list.
+  persistChats(chats, STORAGE_KEY);
+
+  // Refresh the sidebar to update the Pinned and Recent sections.
+  refreshHistory();
+}

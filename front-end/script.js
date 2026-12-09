@@ -19,7 +19,8 @@ import {
 import {
   startChatRename as startChatRenameModule,
   setupDeleteDialog,
-  updateChatTitle
+  updateChatTitle,
+  toggleChatPin as toggleChatPinModule
 } from './features/chat/chat-actions.js';
 import {
   requestAssistantReply as requestAssistantReplyModule
@@ -157,6 +158,15 @@ function startChatRename(chat, titleButton) {
   });
 }
 
+function toggleChatPin(chat) {
+  toggleChatPinModule(chat, {
+    chats,
+    persistChats,
+    STORAGE_KEY,
+    refreshHistory: renderHistory
+  });
+}
+
 function renderHistory() {
   renderChatHistory({
     chats,
@@ -170,10 +180,8 @@ function renderHistory() {
     messageInput,
     render,
     startChatRename,
-    persistChats,
-    STORAGE_KEY,
     openDeleteDialog,
-    refreshHistory: renderHistory,
+    onToggleChatPin: toggleChatPin,
     onSelectChat: (chatId) => {
       activeChatId = chatId;
       render();
