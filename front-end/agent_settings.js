@@ -3,6 +3,7 @@ import {
   showStatus,
   settingsState,
 } from './features/settings/settings-state.js';
+import { createSettingsToggle } from './features/settings/settings-ui.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
@@ -41,33 +42,6 @@ let editingModelId = null;
 const modelModalTitle = document.querySelector('#modelModalTitle');
 
 const PROMPT_MODE_STORAGE_KEY = 'writingCoachSelectedPromptMode';
-
-function createSettingsToggle(labelText, checked, onChange) {
-  const label = document.createElement('label');
-  label.className = 'settings-toggle';
-
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  input.checked = checked;
-  input.setAttribute('role', 'switch');
-  input.setAttribute('aria-label', labelText);
-
-  const track = document.createElement('span');
-  track.className = 'settings-toggle-track';
-
-  const text = document.createElement('span');
-  text.textContent = checked ? 'Enabled' : 'Disabled';
-
-  input.addEventListener('change', async () => {
-    text.textContent = input.checked ? 'Enabled' : 'Disabled';
-    await onChange(input.checked, input, text);
-  });
-
-  label.append(input, track, text);
-
-  return label;
-}
-
 
 async function updateProviderEnabled(providerId, enabled, input, text) {
   input.disabled = true;
