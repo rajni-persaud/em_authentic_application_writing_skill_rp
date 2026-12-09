@@ -26,6 +26,10 @@ import {
   updateSendButton as updateSendButtonModule,
   resizeInput as resizeInputModule
 } from './features/chat/chat-composer.js';
+import {
+  openModePicker as openModePickerModule,
+  closeModePicker as closeModePickerModule
+} from './features/writing-coach/mode-picker.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
 // WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
@@ -77,21 +81,18 @@ let returnFocusTo = null;
 const sendingChatIds = new Set();
 
 function openModePicker(trigger) {
-  // Remember the button that opened the modal so keyboard focus can return to
-  // it after the user chooses a mode or closes the dialog.
-  returnFocusTo = trigger || document.activeElement;
-  modal.hidden = false;
-  document.body.classList.add('modal-open');
-  closeModalButton.focus();
+  returnFocusTo = openModePickerModule(trigger, {
+    modal,
+    closeModalButton
+  });
 }
 
 function closeModePicker() {
-  if (modal.hidden) return;
-  modal.hidden = true;
-  document.body.classList.remove('modal-open');
-  returnFocusTo?.focus?.();
+  closeModePickerModule({
+    modal,
+    returnFocusTo
+  });
 }
-
 
 function createChat(mode) {
   // Create a conversation with no assistant text written in JavaScript. An
