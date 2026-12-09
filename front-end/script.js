@@ -19,6 +19,9 @@ import {
 import {
   requestAssistantReply as requestAssistantReplyModule
 } from './features/chat/chat-api.js';
+import {
+  sendMessage as sendMessageModule
+} from './features/chat/message-handler.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
 // WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
@@ -224,21 +227,19 @@ function requestAssistantReply(chat) {
 }
 
 function sendMessage() {
-  // Add the user's text locally and then ask the shared reply function to send
-  // the selected mode and complete conversation history to FastAPI.
-  const chat = getActiveChat();
-  const content = messageInput.value.trim();
-  if (!chat || !content || sendingChatIds.has(chat.id)) return;
-
-  chat.messages.push({ role: 'user', content });
-  updateChatTitle(chat);
-  messageInput.value = '';
-  resizeInput();
-  updateSendButton();
-  persistChats(chats, STORAGE_KEY);
-  render();
-
-  requestAssistantReply(chat);
+  sendMessageModule({
+    getActiveChat,
+    messageInput,
+    sendingChatIds,
+    updateChatTitle,
+    resizeInput,
+    updateSendButton,
+    persistChats,
+    getChats: () => chats,
+    STORAGE_KEY,
+    render,
+    requestAssistantReply
+  });
 }
 
 function updateSendButton() {
