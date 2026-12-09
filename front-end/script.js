@@ -14,7 +14,8 @@ import { updateProviderLabels } from './features/providers/provider-labels.js';
 import { renderChatHistory } from './features/chat/chat-history-view.js';
 import {
   startChatRename as startChatRenameModule,
-  setupDeleteDialog
+  setupDeleteDialog,
+  updateChatTitle
 } from './features/chat/chat-actions.js';
 import {
   requestAssistantReply as requestAssistantReplyModule
@@ -124,17 +125,6 @@ function createChat(mode) {
 // object reference that could become stale after history is re-rendered.
 function getActiveChat() {
   return chats.find((chat) => chat.id === activeChatId) || null;
-}
-
-function updateChatTitle(chat) {
-  // Use the first user message as a compact sidebar title; this is display
-  // text only and does not alter the message sent to the model.
-  // Do not overwrite a title that the user has manually renamed.
-  if (chat.titleManuallyEdited) return;
-  const firstUserMessage = chat.messages.find((message) => message.role === 'user');
-  if (!firstUserMessage) return;
-  const plain = firstUserMessage.content.replace(/\s+/g, ' ').trim();
-  chat.title = plain.length > 30 ? `${plain.slice(0, 30).trimEnd()}…` : plain;
 }
 
 const {

@@ -145,3 +145,28 @@ export function setupDeleteDialog({
     closeDeleteDialog
   };
 }
+
+
+/**
+ * Updates a conversation's title using its first user message.
+ *
+ * @param {Object} chat - The conversation whose title should be updated.
+ */
+export function updateChatTitle(chat) {
+  // Use the first user message as a compact sidebar title; this is display
+  // text only and does not alter the message sent to the model.
+  // Do not overwrite a title that the user has manually renamed.
+  if (chat.titleManuallyEdited) return;
+
+  const firstUserMessage = chat.messages.find(
+    (message) => message.role === 'user'
+  );
+
+  if (!firstUserMessage) return;
+
+  const plain = firstUserMessage.content.replace(/\s+/g, ' ').trim();
+
+  chat.title = plain.length > 30
+    ? `${plain.slice(0, 30).trimEnd()}…`
+    : plain;
+}
