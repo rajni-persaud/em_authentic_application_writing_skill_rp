@@ -16,6 +16,9 @@ import {
   startChatRename as startChatRenameModule,
   setupDeleteDialog
 } from './features/chat/chat-actions.js';
+import {
+  requestAssistantReply as requestAssistantReplyModule
+} from './features/chat/chat-api.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
 // WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
@@ -205,58 +208,19 @@ function render() {
   renderHistory();
 }
 
-async function requestAssistantReply(chat) {
-  // This shared request function handles both the prompt-guided opening
-  // (messages may be empty) and later replies (messages contain chat history).
-  // Keeping one path ensures every assistant turn uses the selected mode's
-  // prompt and the same loading/error handling.
-  if (sendingChatIds.has(chat.id)) return;
-
-  sendingChatIds.add(chat.id);
-  render();
-
-  // Send only the fields accepted by ChatMessage. Internal UI fields such as
-  // chat title and creation time are not part of the model conversation.
-  const requestMessages = chat.messages.map(({ role, content: messageContent }) => ({
-    role,
-    content: messageContent,
-  }));
-
-  try {
-    // Same-origin POST avoids separate CORS configuration. An empty messages
-    // array starts a prompt-only opening; otherwise it carries full context.
-    const response = await fetch(CHAT_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mode: chat.mode,
-        chat_id: chat.id,
-        messages: requestMessages,
-      }),
-    });
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data.detail || `The backend returned HTTP ${response.status}.`);
-    }
-    if (typeof data.reply !== 'string' || !data.reply.trim()) {
-      throw new Error('The backend returned an empty reply.');
-    }
-
-    chat.chatId = data.chat_id || chat.id;
-    chat.messages.push({ role: 'assistant', content: data.reply });
-    persistChats(chats, STORAGE_KEY);
-  } catch (error) {
-    // Keep the conversation available if the backend or selected provider fails.
-    // The temporary notice explains why no assistant response was added.
-    const message = error instanceof Error ? error.message : 'The chat request failed.';
-    showNotice(`Could not get a reply: ${message}`);
-  } finally {
-    sendingChatIds.delete(chat.id);
-    updateSendButton();
-    render();
-    if (activeChatId === chat.id) messageInput.focus();
-  }
+function requestAssistantReply(chat) {
+  requestAssistantReplyModule(chat, {
+    CHAT_API_URL,
+    sendingChatIds,
+    render,
+    persistChats,
+    getChats: () => chats,
+    STORAGE_KEY,
+    showNotice,
+    updateSendButton,
+    getActiveChatId: () => activeChatId,
+    messageInput
+  });
 }
 
 function sendMessage() {
