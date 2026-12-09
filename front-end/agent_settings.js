@@ -1,5 +1,8 @@
 import { requestJson } from './features/settings/settings-api.js';
-import { showStatus } from './features/settings/settings-state.js';
+import {
+  showStatus,
+  settingsState,
+} from './features/settings/settings-state.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
@@ -30,9 +33,6 @@ const newModelEnabledInput = document.querySelector('#newModelEnabled');
 const saveModelButton = document.querySelector('#saveModelButton');
 const cancelModelModalButton = document.querySelector('#cancelModelModal');
 const closeModelModalButton = document.querySelector('#closeModelModal');
-
-let settingsData = null;
-let settingsDraft = null;
 
 let editingProviderId = null;
 const providerModalTitle = document.querySelector('#providerModalTitle');
@@ -85,17 +85,17 @@ async function updateProviderEnabled(providerId, enabled, input, text) {
       }
     );
 
-    const index = settingsDraft.providers.findIndex(
+    const index = settingsState.draft.providers.findIndex(
       provider => provider.id === providerId
     );
 
     if (index !== -1) {
-      settingsDraft.providers[index] = result.provider;
+      settingsState.draft.providers[index] = result.provider;
     }
 
-    settingsDraft.selected_model_id = result.selected_model_id;
-    settingsData.settings.providers = [...settingsDraft.providers];
-    settingsData.settings.selected_model_id = result.selected_model_id;
+    settingsState.draft.selected_model_id = result.selected_model_id;
+    settingsState.data.settings.providers = [...settingsState.draft.providers];
+    settingsState.data.settings.selected_model_id = result.selected_model_id;
 
     renderProviders();
     renderModels();
@@ -130,17 +130,17 @@ async function updateModelEnabled(modelId, enabled, input, text) {
       }
     );
 
-    const index = settingsDraft.models.findIndex(
+    const index = settingsState.draft.models.findIndex(
       model => model.id === modelId
     );
 
     if (index !== -1) {
-      settingsDraft.models[index] = result.model;
+      settingsState.draft.models[index] = result.model;
     }
 
-    settingsDraft.selected_model_id = result.selected_model_id;
-    settingsData.settings.models = [...settingsDraft.models];
-    settingsData.settings.selected_model_id = result.selected_model_id;
+    settingsState.draft.selected_model_id = result.selected_model_id;
+    settingsState.data.settings.models = [...settingsState.draft.models];
+    settingsState.data.settings.selected_model_id = result.selected_model_id;
 
     renderModels();
 
@@ -162,7 +162,7 @@ async function updateModelEnabled(modelId, enabled, input, text) {
 function renderProviders() {
   providerList.replaceChildren();
 
-  settingsDraft.providers.forEach(provider => {
+  settingsState.draft.providers.forEach(provider => {
     const item = document.createElement('div');
     item.className = 'settings-list-item';
 
@@ -174,7 +174,7 @@ function renderProviders() {
 
     const keyStatus = document.createElement('span');
     const isConfigured =
-      settingsData.provider_api_keys_configured?.[provider.id] || false;
+      settingsState.data.provider_api_keys_configured?.[provider.id] || false;
 
     keyStatus.textContent = provider.api_key_required
       ? (isConfigured ? 'API key configured' : 'API key required')
@@ -250,7 +250,7 @@ function renderModelProviderOptions() {
 
   newModelProviderSelect.append(placeholder);
 
-  settingsDraft.providers
+  settingsState.draft.providers
     .filter(provider => provider.enabled)
     .forEach(provider => {
       const option = document.createElement('option');
@@ -279,7 +279,7 @@ function openModelModal() {
 }
 
 function openEditModelModal(modelId) {
-  const model = settingsDraft.models.find(
+  const model = settingsState.draft.models.find(
     item => item.id === modelId
   );
 
@@ -325,8 +325,8 @@ function renderModels() {
   placeholder.textContent = 'Select a model';
   selectedModelSelect.append(placeholder);
 
-  settingsDraft.models.forEach(model => {
-    const provider = settingsDraft.providers.find(
+  settingsState.draft.models.forEach(model => {
+    const provider = settingsState.draft.providers.find(
       item => item.id === model.provider_id
     );
 
@@ -382,7 +382,7 @@ function renderModels() {
     }
   });
 
-  selectedModelSelect.value = settingsDraft.selected_model_id || '';
+  selectedModelSelect.value = settingsState.draft.selected_model_id || '';
 }
 
 
@@ -404,7 +404,7 @@ async function addModel() {
   const isEditing = Boolean(editingModelId);
 
   const existingModel = isEditing
-    ? settingsDraft.models.find(
+    ? settingsState.draft.models.find(
         model => model.id === editingModelId
       )
     : null;
@@ -440,22 +440,22 @@ async function addModel() {
       }
     );
 
-    const index = settingsDraft.models.findIndex(
+    const index = settingsState.draft.models.findIndex(
       item => item.id === result.model.id
     );
 
     if (index !== -1) {
-      settingsDraft.models[index] = result.model;
+      settingsState.draft.models[index] = result.model;
     } else {
-      settingsDraft.models.push(result.model);
+      settingsState.draft.models.push(result.model);
     }
 
     if (isEditing) {
-      settingsDraft.selected_model_id = result.selected_model_id;
-      settingsData.settings.selected_model_id = result.selected_model_id;
+      settingsState.draft.selected_model_id = result.selected_model_id;
+      settingsState.data.settings.selected_model_id = result.selected_model_id;
     }
 
-    settingsData.settings.models = [...settingsDraft.models];
+    settingsState.data.settings.models = [...settingsState.draft.models];
 
     renderModels();
 
@@ -481,7 +481,7 @@ async function addModel() {
 
 
 async function deleteModel(modelId) {
-  const model = settingsDraft.models.find(
+  const model = settingsState.draft.models.find(
     item => item.id === modelId
   );
 
@@ -504,14 +504,14 @@ async function deleteModel(modelId) {
       { method: 'DELETE' }
     );
 
-    settingsDraft.models = settingsDraft.models.filter(
+    settingsState.draft.models = settingsState.draft.models.filter(
       item => item.id !== modelId
     );
 
-    settingsDraft.selected_model_id = result.selected_model_id;
+    settingsState.draft.selected_model_id = result.selected_model_id;
 
-    settingsData.settings.models = [...settingsDraft.models];
-    settingsData.settings.selected_model_id = result.selected_model_id;
+    settingsState.data.settings.models = [...settingsState.draft.models];
+    settingsState.data.settings.selected_model_id = result.selected_model_id;
 
     renderModels();
 
@@ -541,7 +541,7 @@ function openProviderModal() {
 }
 
 function openEditProviderModal(providerId) {
-  const provider = settingsDraft.providers.find(
+  const provider = settingsState.draft.providers.find(
     item => item.id === providerId
   );
 
@@ -587,7 +587,7 @@ async function addProvider() {
   const isEditing = Boolean(editingProviderId);
 
   const existingProvider = isEditing
-    ? settingsDraft.providers.find(
+    ? settingsState.draft.providers.find(
         provider => provider.id === editingProviderId
       )
     : null;
@@ -624,17 +624,17 @@ async function addProvider() {
       }
     );
 
-    const index = settingsDraft.providers.findIndex(
+    const index = settingsState.draft.providers.findIndex(
       item => item.id === result.provider.id
     );
 
     if (index !== -1) {
-      settingsDraft.providers[index] = result.provider;
+      settingsState.draft.providers[index] = result.provider;
     } else {
-      settingsDraft.providers.push(result.provider);
+      settingsState.draft.providers.push(result.provider);
     }
 
-    settingsData.settings.providers = [...settingsDraft.providers];
+    settingsState.data.settings.providers = [...settingsState.draft.providers];
 
     renderProviders();
     renderModels();
@@ -664,7 +664,7 @@ async function addProvider() {
 }
 
 async function deleteProvider(providerId) {
-  const provider = settingsDraft.providers.find(
+  const provider = settingsState.draft.providers.find(
     item => item.id === providerId
   );
 
@@ -673,7 +673,7 @@ async function deleteProvider(providerId) {
     return;
   }
 
-  const associatedModels = settingsDraft.models.filter(
+  const associatedModels = settingsState.draft.models.filter(
     model => model.provider_id === providerId
   );
 
@@ -699,14 +699,14 @@ async function deleteProvider(providerId) {
       { method: 'DELETE' }
     );
 
-    settingsDraft.providers = settingsDraft.providers.filter(
+    settingsState.draft.providers = settingsState.draft.providers.filter(
       item => item.id !== providerId
     );
 
-    settingsData.settings.providers = [...settingsDraft.providers];
+    settingsState.data.settings.providers = [...settingsState.draft.providers];
 
-    if (settingsData.provider_api_keys_configured) {
-      delete settingsData.provider_api_keys_configured[providerId];
+    if (settingsState.data.provider_api_keys_configured) {
+      delete settingsState.data.provider_api_keys_configured[providerId];
     }
 
     renderProviders();
@@ -720,21 +720,21 @@ async function deleteProvider(providerId) {
 }
 
 function stashPromptEditor() {
-  if (!settingsDraft) return;
+  if (!settingsState.draft) return;
   const mode = promptModeSelect.value;
   if (useCustomPromptInput.checked) {
-    settingsDraft.prompt_overrides[mode] = promptEditor.value;
+    settingsState.draft.prompt_overrides[mode] = promptEditor.value;
   } else {
-    delete settingsDraft.prompt_overrides[mode];
+    delete settingsState.draft.prompt_overrides[mode];
   }
 }
 
 function showPromptEditor() {
-  if (!settingsDraft || !settingsData) return;
+  if (!settingsState.draft || !settingsState.data) return;
   const mode = promptModeSelect.value;
-  const override = settingsDraft.prompt_overrides[mode];
+  const override = settingsState.draft.prompt_overrides[mode];
   useCustomPromptInput.checked = Boolean(override);
-  promptEditor.value = override || settingsData.default_prompts[mode] || '';
+  promptEditor.value = override || settingsState.data.default_prompts[mode] || '';
   promptEditor.disabled = !override;
 }
 
@@ -764,7 +764,7 @@ async function saveSettings(event) {
   });
 
   const payload = {
-    ...settingsDraft,
+    ...settingsState.draft,
     provider_api_keys: providerApiKeys,
     forget_provider_api_keys: forgetProviderApiKeys,
   };
@@ -776,9 +776,9 @@ async function saveSettings(event) {
       body: JSON.stringify(payload),
     });
 
-    settingsDraft = result.settings;
-    settingsData.settings = result.settings;
-    settingsData.provider_api_keys_configured =
+    settingsState.draft = result.settings;
+    settingsState.data.settings = result.settings;
+    settingsState.data.provider_api_keys_configured =
       result.provider_api_keys_configured;
       renderProviders();
 
@@ -790,8 +790,8 @@ async function saveSettings(event) {
 
 async function loadSettings() {
   try {
-    settingsData = await requestJson('/api/settings');
-    settingsDraft = structuredClone(settingsData.settings);
+    settingsState.data = await requestJson('/api/settings');
+    settingsState.draft = structuredClone(settingsState.data.settings);
     renderProviders();
     renderModels();
 
@@ -805,7 +805,7 @@ async function loadSettings() {
     } else {
       // If no mode was previously selected, open a mode
       // that already has a custom prompt, if one exists.
-      const customModes = Object.keys(settingsDraft.prompt_overrides || {});
+      const customModes = Object.keys(settingsState.draft.prompt_overrides || {});
       const firstCustomMode = customModes.find(mode =>
         availableModes.includes(mode)
       );
@@ -846,7 +846,7 @@ cancelProviderButton.addEventListener('click', closeProviderModal);
 closeProviderModalButton.addEventListener('click', closeProviderModal);
 
 selectedModelSelect.addEventListener('change', () => {
-  settingsDraft.selected_model_id = selectedModelSelect.value || null;
+  settingsState.draft.selected_model_id = selectedModelSelect.value || null;
   showStatus('Active model changed. Save settings to apply it.');
 });
 
@@ -864,18 +864,18 @@ useCustomPromptInput.addEventListener('change', () => {
   const mode = promptModeSelect.value;
   if (useCustomPromptInput.checked) {
     promptEditor.disabled = false;
-    if (!settingsDraft.prompt_overrides[mode]) {
-      promptEditor.value = settingsData.default_prompts[mode] || '';
+    if (!settingsState.draft.prompt_overrides[mode]) {
+      promptEditor.value = settingsState.data.default_prompts[mode] || '';
     }
   } else {
-    delete settingsDraft.prompt_overrides[mode];
-    promptEditor.value = settingsData.default_prompts[mode] || '';
+    delete settingsState.draft.prompt_overrides[mode];
+    promptEditor.value = settingsState.data.default_prompts[mode] || '';
     promptEditor.disabled = true;
   }
 });
 promptEditor.addEventListener('input', stashPromptEditor);
 document.querySelector('#restorePrompt').addEventListener('click', () => {
-  delete settingsDraft.prompt_overrides[promptModeSelect.value];
+  delete settingsState.draft.prompt_overrides[promptModeSelect.value];
   showPromptEditor();
   showStatus('Built-in prompt selected. Save settings to apply it.');
 });

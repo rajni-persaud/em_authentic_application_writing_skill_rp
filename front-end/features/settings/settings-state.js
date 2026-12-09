@@ -12,6 +12,11 @@
  */
 
 const settingsSaveStatus = document.querySelector('#settingsSaveStatus');
+// Shared settings data used across settings modules.
+export const settingsState = {
+  data: null,
+  draft: null,
+};
 
 export function showStatus(message, isError = false) {
   settingsSaveStatus.textContent = message;
