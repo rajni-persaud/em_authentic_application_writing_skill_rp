@@ -31,6 +31,9 @@ import {
   openModePicker as openModePickerModule,
   closeModePicker as closeModePickerModule
 } from './features/writing-coach/mode-picker.js';
+import {
+  createChat as createChatModule
+} from './features/chat/chat-manager.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
 // WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
@@ -96,29 +99,23 @@ function closeModePicker() {
 }
 
 function createChat(mode) {
-  // Create a conversation with no assistant text written in JavaScript. An
-  // empty message history tells the backend this is the opening turn; it loads
-  // the selected mode's prompt and asks the configured agent to begin naturally.
-  const chat = {
-    id: makeId(),
-    mode,
-    title: MODES[mode].label,
-    createdAt: Date.now(),
-    messages: [],
-    pinned: false
-  };
-  chats.unshift(chat);
-  activeChatId = chat.id;
-  persistChats(chats, STORAGE_KEY);
-  render();
-  closeModePicker();
-  closeMobileSidebar(sidebar, mobileScrim);
-  messageInput.focus();
-
-  // Start the assistant turn immediately after a mode is selected. The
-  // request contains no user turns yet; the prompt supplies the coaching
-  // behavior and tells the model what to ask first.
-  requestAssistantReply(chat);
+  createChatModule(mode, {
+    makeId,
+    MODES,
+    getChats: () => chats,
+    setActiveChatId: (chatId) => {
+      activeChatId = chatId;
+    },
+    persistChats,
+    STORAGE_KEY,
+    render,
+    closeModePicker,
+    closeMobileSidebar,
+    sidebar,
+    mobileScrim,
+    messageInput,
+    requestAssistantReply
+  });
 }
 
 // Resolve the selected conversation by ID each time instead of retaining an
