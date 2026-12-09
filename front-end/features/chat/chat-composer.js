@@ -32,3 +32,38 @@ export function resizeInput(messageInput) {
   messageInput.style.height = 'auto';
   messageInput.style.height = `${Math.min(messageInput.scrollHeight, 170)}px`;
 }
+
+
+/**
+ * Sets up the chat composer event listeners.
+ *
+ * @param {Object} dependencies - Required DOM elements and functions.
+ */
+export function setupChatComposer({
+  composerForm,
+  messageInput,
+  sendMessage,
+  resizeInput,
+  updateSendButton
+}) {
+  // Handle message submission through the form.
+  composerForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    sendMessage();
+  });
+
+  // Resize the input and update the Send button as the user types.
+  messageInput.addEventListener('input', () => {
+    resizeInput();
+    updateSendButton();
+  });
+
+  // Enter submits; Shift+Enter inserts a line break.
+  // Ignore IME composition to prevent accidental submissions.
+  messageInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      sendMessage();
+    }
+  });
+}

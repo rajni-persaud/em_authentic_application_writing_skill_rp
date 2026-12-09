@@ -28,7 +28,8 @@ import {
 } from './features/chat/message-handler.js';
 import {
   updateSendButton as updateSendButtonModule,
-  resizeInput as resizeInputModule
+  resizeInput as resizeInputModule,
+  setupChatComposer
 } from './features/chat/chat-composer.js';
 import {
   openModePicker as openModePickerModule,
@@ -297,21 +298,12 @@ mobileScrim.addEventListener(
   () => closeMobileSidebar(sidebar, mobileScrim)
 );
 
-composerForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  sendMessage();
-});
-messageInput.addEventListener('input', () => {
-  resizeInput();
-  updateSendButton();
-});
-messageInput.addEventListener('keydown', (event) => {
-  // Enter submits; Shift+Enter inserts a line break. Ignore IME composition
-  // so typing with an input method does not accidentally submit mid-entry.
-  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-    event.preventDefault();
-    sendMessage();
-  }
+setupChatComposer({
+  composerForm,
+  messageInput,
+  sendMessage,
+  resizeInput,
+  updateSendButton
 });
 
 // Draw the initial welcome screen and any saved recent chats on page load.
