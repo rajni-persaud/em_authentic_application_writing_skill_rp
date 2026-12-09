@@ -1,10 +1,12 @@
+import { requestJson } from './features/settings/settings-api.js';
+import { showStatus } from './features/settings/settings-state.js';
+
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
 const settingsForm = document.querySelector('#settingsForm');
 const promptModeSelect = document.querySelector('#promptMode');
 const useCustomPromptInput = document.querySelector('#useCustomPrompt');
 const promptEditor = document.querySelector('#promptEditor');
-const settingsSaveStatus = document.querySelector('#settingsSaveStatus');
 const providerList = document.querySelector('#providerList');
 const modelList = document.querySelector('#modelList');
 const addProviderButton = document.querySelector('#addProviderButton');
@@ -39,19 +41,6 @@ let editingModelId = null;
 const modelModalTitle = document.querySelector('#modelModalTitle');
 
 const PROMPT_MODE_STORAGE_KEY = 'writingCoachSelectedPromptMode';
-
-function showStatus(message, isError = false) {
-  settingsSaveStatus.textContent = message;
-  settingsSaveStatus.classList.toggle('error', isError);
-}
-
-async function requestJson(url, options = {}) {
-  const response = await fetch(url, options);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.detail || `Request failed (${response.status}).`);
-  return data;
-}
-
 
 function createSettingsToggle(labelText, checked, onChange) {
   const label = document.createElement('label');
