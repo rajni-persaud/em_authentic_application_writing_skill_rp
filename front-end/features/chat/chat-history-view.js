@@ -211,3 +211,24 @@ export function renderChatHistory({
         historyEl.append(chatRow);
     }
 }
+
+
+/**
+ * Sets up dismissal of conversation action menus.
+ *
+ * Closes open dropdown menus when the user clicks outside
+ * a conversation row and resets their accessibility state.
+ */
+export function setupChatHistoryDismissal() {
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.history-row')) {
+      document.querySelectorAll('.chat-dropdown').forEach((menu) => {
+        menu.hidden = true;
+      });
+
+      document.querySelectorAll('.chat-menu-button').forEach((button) => {
+        button.setAttribute('aria-expanded', 'false');
+      });
+    }
+  });
+}

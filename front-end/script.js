@@ -11,7 +11,10 @@ import {
 } from './features/navigation/mobile-sidebar.js';
 import { fetchSettingsData } from './shared/api.js';
 import { updateProviderLabels } from './features/providers/provider-labels.js';
-import { renderChatHistory } from './features/chat/chat-history-view.js';
+import {
+  renderChatHistory,
+  setupChatHistoryDismissal
+} from './features/chat/chat-history-view.js';
 import {
   startChatRename as startChatRenameModule,
   setupDeleteDialog,
@@ -250,18 +253,8 @@ function resizeInput() {
 // Wire the page controls to their behaviors. Mode buttons pass their
 // data-mode value (blog_post/facebook/instagram/linkedin) to createChat().
 
-// Close chat dropdowns when clicking outside the chat menu.
-document.addEventListener('click', (event) => {
-  if (!event.target.closest('.history-row')) {
-    document.querySelectorAll('.chat-dropdown').forEach((menu) => {
-      menu.hidden = true;
-    });
-
-    document.querySelectorAll('.chat-menu-button').forEach((button) => {
-      button.setAttribute('aria-expanded', 'false');
-    });
-  }
-});
+// Set up dismissal of conversation action menus.
+setupChatHistoryDismissal();
 
 chatSearchInput.addEventListener('input', renderHistory);
 document.querySelector('#newChatButton').addEventListener('click', (event) => openModePicker(event.currentTarget));
