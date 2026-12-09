@@ -29,7 +29,8 @@ import {
 } from './features/chat/chat-composer.js';
 import {
   openModePicker as openModePickerModule,
-  closeModePicker as closeModePickerModule
+  closeModePicker as closeModePickerModule,
+  trapModePickerFocus
 } from './features/writing-coach/mode-picker.js';
 import {
   createChat as createChatModule,
@@ -285,20 +286,7 @@ document.addEventListener('keydown', (event) => {
       button.setAttribute('aria-expanded', 'false');
     });
   }
-  const activeDialog = !modal.hidden ? modal : null;
-  if (event.key === 'Tab' && activeDialog) {
-    const focusables = [...activeDialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary')]
-      .filter((element) => element.offsetParent !== null);
-    const first = focusables[0];
-    const last = focusables.at(-1);
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
+  trapModePickerFocus(event, modal);
 });
 
 document.querySelector('#openSidebar').addEventListener(
