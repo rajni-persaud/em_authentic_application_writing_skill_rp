@@ -32,7 +32,8 @@ import {
   closeModePicker as closeModePickerModule
 } from './features/writing-coach/mode-picker.js';
 import {
-  createChat as createChatModule
+  createChat as createChatModule,
+  getActiveChat as getActiveChatModule
 } from './features/chat/chat-manager.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
@@ -118,10 +119,8 @@ function createChat(mode) {
   });
 }
 
-// Resolve the selected conversation by ID each time instead of retaining an
-// object reference that could become stale after history is re-rendered.
 function getActiveChat() {
-  return chats.find((chat) => chat.id === activeChatId) || null;
+  return getActiveChatModule(chats, activeChatId);
 }
 
 const {

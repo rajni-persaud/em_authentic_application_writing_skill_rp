@@ -51,3 +51,16 @@ export function createChat(mode, {
   // Start the assistant turn immediately after a mode is selected.
   requestAssistantReply(chat);
 }
+
+
+/**
+ * Retrieves the currently active conversation.
+ *
+ * @param {Array} chats - The available conversations.
+ * @param {string|null} activeChatId - The ID of the active conversation.
+ * @returns {Object|null} The active conversation, or null if not found.
+ */
+export function getActiveChat(chats, activeChatId) {
+  // Resolve by ID each time to avoid retaining a potentially stale object reference.
+  return chats.find((chat) => chat.id === activeChatId) || null;
+}
