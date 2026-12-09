@@ -42,21 +42,8 @@ import {
   createChat as createChatModule,
   getActiveChat as getActiveChatModule
 } from './features/chat/chat-manager.js';
-
-// These mode identifiers are the API contract values. Keep them in sync with
-// WritingMode in backend/schemas.py and the prompt mapping in backend/prompts.py.
-const MODES = {
-  // The browser needs each mode's display label. The actual opening message
-  // comes from the configured agent after the backend loads that mode's prompt.
-  blog_post: { label: 'Blog post' },
-  facebook: { label: 'Facebook' },
-  instagram: { label: 'Instagram' },
-  linkedin: { label: 'LinkedIn' },
-};
-
-// Browser-only storage key and same-origin backend route.
-const STORAGE_KEY = 'voice-first-writing-coach-chats-v1';
-const CHAT_API_URL = '/api/chat';
+import { MODES } from './features/writing-coach/modes.js';
+import { STORAGE_KEY, CHAT_API_URL } from './shared/config.js';
 
 // Cache the important page elements once so event handlers can update them.
 const sidebar = document.querySelector('#sidebar');
