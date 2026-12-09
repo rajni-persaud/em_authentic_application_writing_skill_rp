@@ -13,7 +13,8 @@ import { fetchSettingsData } from './shared/api.js';
 import { updateProviderLabels } from './features/providers/provider-labels.js';
 import { renderChatHistory } from './features/chat/chat-history-view.js';
 import {
-  startChatRename as startChatRenameModule
+  startChatRename as startChatRenameModule,
+  setupDeleteDialog
 } from './features/chat/chat-actions.js';
 
 // These mode identifiers are the API contract values. Keep them in sync with
@@ -55,9 +56,6 @@ const cancelDeleteButton = document.querySelector('#cancelDelete');
 const confirmDeleteButton = document.querySelector('#confirmDelete');
 const deleteChatTitle = document.querySelector('#deleteChatTitle');
 const closeDeleteModalButton = document.querySelector('#closeDeleteModal');
-
-let chatPendingDeletion = null;
-
 
 // App state lives in this page. Chat content is also saved in localStorage so
 // it survives a page refresh on this browser, but there is no server database.
@@ -128,51 +126,22 @@ function updateChatTitle(chat) {
   chat.title = plain.length > 30 ? `${plain.slice(0, 30).trimEnd()}…` : plain;
 }
 
-function openDeleteDialog(chat) {
-  chatPendingDeletion = chat;
-  deleteChatTitle.textContent = chat.title || 'Untitled chat';
-  deleteModal.hidden = false;
-}
-
-function closeDeleteDialog() {
-  deleteModal.hidden = true;
-  chatPendingDeletion = null;
-}
-
-
-cancelDeleteButton.addEventListener('click', () => {
-  closeDeleteDialog();
-});
-
-deleteModal.addEventListener('click', (event) => {
-  if (event.target === deleteModal) {
-    closeDeleteDialog();
-  }
-});
-
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !deleteModal.hidden) {
-    closeDeleteDialog();
-  }
-});
-
-
-confirmDeleteButton.addEventListener('click', () => {
-  if (!chatPendingDeletion) return;
-
-  const chatId = chatPendingDeletion.id;
-
-  chats = chats.filter(chat => chat.id !== chatId);
-
-  persistChats(chats, STORAGE_KEY);
-  renderHistory();
-
-  closeDeleteDialog();
-});
-
-
-closeDeleteModalButton.addEventListener('click', () => {
-  closeDeleteDialog();
+const {
+  openDeleteDialog,
+  closeDeleteDialog
+} = setupDeleteDialog({
+  deleteModal,
+  deleteChatTitle,
+  cancelDeleteButton,
+  confirmDeleteButton,
+  closeDeleteModalButton,
+  getChats: () => chats,
+  setChats: (updatedChats) => {
+    chats = updatedChats;
+  },
+  persistChats,
+  STORAGE_KEY,
+  refreshHistory: renderHistory
 });
 
 function startChatRename(chat, titleButton) {

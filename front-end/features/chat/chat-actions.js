@@ -74,3 +74,74 @@ export function startChatRename(chat, titleButton, {
     finishRename(true);
   });
 }
+
+
+
+/**
+ * Sets up the conversation deletion dialog.
+ *
+ * Handles opening, closing, and confirming the deletion of a conversation.
+ *
+ * @param {Object} dependencies - Required DOM elements and application functions.
+ * @returns {Object} Functions for opening and closing the delete dialog.
+ */
+export function setupDeleteDialog({
+  deleteModal,
+  deleteChatTitle,
+  cancelDeleteButton,
+  confirmDeleteButton,
+  closeDeleteModalButton,
+  getChats,
+  setChats,
+  persistChats,
+  STORAGE_KEY,
+  refreshHistory
+}) {
+  let chatPendingDeletion = null;
+
+  function openDeleteDialog(chat) {
+    chatPendingDeletion = chat;
+    deleteChatTitle.textContent = chat.title || 'Untitled chat';
+    deleteModal.hidden = false;
+  }
+
+  function closeDeleteDialog() {
+    deleteModal.hidden = true;
+    chatPendingDeletion = null;
+  }
+
+  cancelDeleteButton.addEventListener('click', closeDeleteDialog);
+
+  deleteModal.addEventListener('click', (event) => {
+    if (event.target === deleteModal) {
+      closeDeleteDialog();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !deleteModal.hidden) {
+      closeDeleteDialog();
+    }
+  });
+
+  confirmDeleteButton.addEventListener('click', () => {
+    if (!chatPendingDeletion) return;
+
+    const chatId = chatPendingDeletion.id;
+    const updatedChats = getChats().filter((chat) => chat.id !== chatId);
+
+    setChats(updatedChats);
+
+    persistChats(updatedChats, STORAGE_KEY);
+    refreshHistory();
+
+    closeDeleteDialog();
+  });
+
+  closeDeleteModalButton.addEventListener('click', closeDeleteDialog);
+
+  return {
+    openDeleteDialog,
+    closeDeleteDialog
+  };
+}
