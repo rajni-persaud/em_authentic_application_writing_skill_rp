@@ -13,7 +13,10 @@ import {
   saveProvider as saveProviderDetails,
   deleteProvider as removeProvider,
 } from './features/settings/providers.js';
-import { renderModels as renderModelList } from './features/settings/models.js';
+import {
+  renderModels as renderModelList,
+  renderModelProviderOptions,
+} from './features/settings/models.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
@@ -118,31 +121,14 @@ function renderProviders() {
   });
 }
 
-function renderModelProviderOptions() {
-  newModelProviderSelect.replaceChildren();
-
-  const placeholder = document.createElement('option');
-  placeholder.value = '';
-  placeholder.textContent = 'Select a provider';
-
-  newModelProviderSelect.append(placeholder);
-
-  settingsState.draft.providers
-    .filter(provider => provider.enabled)
-    .forEach(provider => {
-      const option = document.createElement('option');
-      option.value = provider.id;
-      option.textContent = `${provider.name} (${provider.provider_type})`;
-
-      newModelProviderSelect.append(option);
-    });
-}
 
 function openModelModal() {
   editingModelId = null;
 
-  renderModelProviderOptions();
-
+  renderModelProviderOptions({
+    providerSelect: newModelProviderSelect,
+    settingsState,
+  });
   modelModalTitle.textContent = 'Add model';
   saveModelButton.textContent = 'Add model';
 
@@ -167,7 +153,10 @@ function openEditModelModal(modelId) {
 
   editingModelId = modelId;
 
-  renderModelProviderOptions();
+  renderModelProviderOptions({
+    providerSelect: newModelProviderSelect,
+    settingsState,
+  });
 
   modelModalTitle.textContent = 'Edit model';
   saveModelButton.textContent = 'Save changes';

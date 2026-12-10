@@ -99,3 +99,32 @@ export function renderModels({
 
   selectedModelSelect.value = settingsState.draft.selected_model_id || '';
 }
+
+/**
+ * Populates the model provider dropdown with enabled providers.
+ *
+ * @param {HTMLSelectElement} providerSelect - Provider dropdown.
+ * @param {Object} settingsState - Shared settings state.
+ */
+export function renderModelProviderOptions({
+  providerSelect,
+  settingsState,
+}) {
+  providerSelect.replaceChildren();
+
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Select a provider';
+
+  providerSelect.append(placeholder);
+
+  settingsState.draft.providers
+    .filter(provider => provider.enabled)
+    .forEach(provider => {
+      const option = document.createElement('option');
+      option.value = provider.id;
+      option.textContent = `${provider.name} (${provider.provider_type})`;
+
+      providerSelect.append(option);
+    });
+}
