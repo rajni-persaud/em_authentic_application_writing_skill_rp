@@ -13,6 +13,7 @@ import {
   saveProvider as saveProviderDetails,
   deleteProvider as removeProvider,
 } from './features/settings/providers.js';
+import { renderModels as renderModelList } from './features/settings/models.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
@@ -193,74 +194,15 @@ function closeModelModal() {
 }
 
 function renderModels() {
-  modelList.replaceChildren();
-  selectedModelSelect.replaceChildren();
-
-  const placeholder = document.createElement('option');
-  placeholder.value = '';
-  placeholder.textContent = 'Select a model';
-  selectedModelSelect.append(placeholder);
-
-  settingsState.draft.models.forEach(model => {
-    const provider = settingsState.draft.providers.find(
-      item => item.id === model.provider_id
-    );
-
-    const item = document.createElement('div');
-    item.className = 'settings-list-item';
-
-    const name = document.createElement('strong');
-    name.textContent = model.name;
-
-    const providerName = document.createElement('span');
-    providerName.textContent = provider
-      ? provider.name
-      : 'Unknown provider';
-
-    const toggle = createSettingsToggle(
-      `Enable ${model.name}`,
-      model.enabled,
-      (enabled, input, text) =>
-        updateModelEnabled(model.id, enabled, input, text)
-    );
-
-    const actions = document.createElement('div');
-    actions.className = 'settings-item-actions';
-
-    const editButton = document.createElement('button');
-    editButton.type = 'button';
-    editButton.className = 'secondary-button';
-    editButton.textContent = 'Edit';
-
-    editButton.addEventListener('click', () => {
-      openEditModelModal(model.id);
-    });
-
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.className = 'secondary-button';
-    deleteButton.textContent = 'Delete';
-
-    deleteButton.addEventListener('click', () => {
-      deleteModel(model.id);
-    });
-
-    actions.append(editButton, deleteButton);
-
-    item.append(name, providerName, toggle, actions);
-    modelList.append(item);
-
-    if (model.enabled && provider?.enabled) {
-      const option = document.createElement('option');
-      option.value = model.id;
-      option.textContent = `${model.name} (${provider.name})`;
-      selectedModelSelect.append(option);
-    }
+  renderModelList({
+    modelList,
+    selectedModelSelect,
+    settingsState,
+    onToggle: updateModelEnabled,
+    onEdit: openEditModelModal,
+    onDelete: deleteModel,
   });
-
-  selectedModelSelect.value = settingsState.draft.selected_model_id || '';
 }
-
 
 async function addModel() {
   const profileName = newModelProfileNameInput.value.trim();
