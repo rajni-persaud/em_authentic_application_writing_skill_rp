@@ -1,0 +1,110 @@
+
+/**
+ * Provider management UI.
+ *
+ * Responsibilities:
+ * - Render configured providers.
+ * - Display API key configuration status.
+ * - Provide provider toggle, edit, and delete controls.
+ *
+ * Provider data and actions are supplied by agent_settings.js.
+ */
+
+import { createSettingsToggle } from './settings-ui.js';
+
+/**
+ * Renders the configured providers.
+ *
+ * @param {Object} options - Provider rendering dependencies.
+ * @param {HTMLElement} options.providerList - Provider list container.
+ * @param {Object} options.settingsState - Shared settings state.
+ * @param {Function} options.onToggle - Provider status callback.
+ * @param {Function} options.onEdit - Provider edit callback.
+ * @param {Function} options.onDelete - Provider delete callback.
+ */
+export function renderProviders({
+  providerList,
+  settingsState,
+  onToggle,
+  onEdit,
+  onDelete,
+}) {
+  providerList.replaceChildren();
+
+  settingsState.draft.providers.forEach(provider => {
+    const item = document.createElement('div');
+    item.className = 'settings-list-item';
+
+    const name = document.createElement('strong');
+    name.textContent = provider.name;
+
+    const type = document.createElement('span');
+    type.textContent = provider.provider_type;
+
+    const keyStatus = document.createElement('span');
+    const isConfigured =
+      settingsState.data.provider_api_keys_configured?.[provider.id] || false;
+
+    keyStatus.textContent = provider.api_key_required
+      ? (isConfigured ? 'API key configured' : 'API key required')
+      : 'No API key required';
+
+    const toggle = createSettingsToggle(
+      `Enable ${provider.name}`,
+      provider.enabled,
+      (enabled, input, text) =>
+        onToggle(provider.id, enabled, input, text)
+    );
+
+    const actions = document.createElement('div');
+    actions.className = 'settings-item-actions';
+
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'secondary-button';
+    editButton.textContent = 'Edit';
+
+    editButton.addEventListener('click', () => {
+      onEdit(provider.id);
+    });
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'secondary-button';
+    deleteButton.textContent = 'Delete';
+
+    deleteButton.addEventListener('click', () => {
+      onDelete(provider.id);
+    });
+
+    actions.append(editButton, deleteButton);
+
+    item.append(name, type, keyStatus, toggle, actions);
+
+    if (provider.api_key_required) {
+      const keyInput = document.createElement('input');
+      keyInput.type = 'password';
+      keyInput.placeholder = 'Enter API key';
+      keyInput.autocomplete = 'new-password';
+      keyInput.dataset.providerId = provider.id;
+      keyInput.setAttribute('aria-label', `API key for ${provider.name}`);
+
+      item.append(keyInput);
+
+      const forgetLabel = document.createElement('label');
+      const forgetCheckbox = document.createElement('input');
+
+      forgetCheckbox.type = 'checkbox';
+      forgetCheckbox.dataset.forgetProviderId = provider.id;
+
+      forgetLabel.append(
+        forgetCheckbox,
+        document.createTextNode(' Forget saved API key')
+      );
+
+      item.append(forgetLabel);
+    }
+
+    providerList.append(item);
+  });
+}

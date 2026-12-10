@@ -4,6 +4,7 @@ import {
   settingsState,
 } from './features/settings/settings-state.js';
 import { createSettingsToggle } from './features/settings/settings-ui.js';
+import { renderProviders as renderProviderList } from './features/settings/providers.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
@@ -131,89 +132,15 @@ async function updateModelEnabled(modelId, enabled, input, text) {
   }
 }
 
-
-
 function renderProviders() {
-  providerList.replaceChildren();
-
-  settingsState.draft.providers.forEach(provider => {
-    const item = document.createElement('div');
-    item.className = 'settings-list-item';
-
-    const name = document.createElement('strong');
-    name.textContent = provider.name;
-
-    const type = document.createElement('span');
-    type.textContent = provider.provider_type;
-
-    const keyStatus = document.createElement('span');
-    const isConfigured =
-      settingsState.data.provider_api_keys_configured?.[provider.id] || false;
-
-    keyStatus.textContent = provider.api_key_required
-      ? (isConfigured ? 'API key configured' : 'API key required')
-      : 'No API key required';
-
-    const toggle = createSettingsToggle(
-      `Enable ${provider.name}`,
-      provider.enabled,
-      (enabled, input, text) =>
-        updateProviderEnabled(provider.id, enabled, input, text)
-    );
-
-    const actions = document.createElement('div');
-    actions.className = 'settings-item-actions';
-
-    const editButton = document.createElement('button');
-    editButton.type = 'button';
-    editButton.className = 'secondary-button';
-    editButton.textContent = 'Edit';
-
-    editButton.addEventListener('click', () => {
-      openEditProviderModal(provider.id);
-    });
-
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.className = 'secondary-button';
-    deleteButton.textContent = 'Delete';
-
-    deleteButton.addEventListener('click', () => {
-      deleteProvider(provider.id);
-    });
-
-    actions.append(editButton, deleteButton);
-
-    item.append(name, type, keyStatus, toggle, actions);
-
-    if (provider.api_key_required) {
-      const keyInput = document.createElement('input');
-      keyInput.type = 'password';
-      keyInput.placeholder = 'Enter API key';
-      keyInput.autocomplete = 'new-password';
-      keyInput.dataset.providerId = provider.id;
-      keyInput.setAttribute('aria-label', `API key for ${provider.name}`);
-
-      item.append(keyInput);
-
-      const forgetLabel = document.createElement('label');
-      const forgetCheckbox = document.createElement('input');
-
-      forgetCheckbox.type = 'checkbox';
-      forgetCheckbox.dataset.forgetProviderId = provider.id;
-
-      forgetLabel.append(
-        forgetCheckbox,
-        document.createTextNode(' Forget saved API key')
-      );
-
-      item.append(forgetLabel);
-    }
-
-    providerList.append(item);
+  renderProviderList({
+    providerList,
+    settingsState,
+    onToggle: updateProviderEnabled,
+    onEdit: openEditProviderModal,
+    onDelete: deleteProvider,
   });
 }
-
 
 function renderModelProviderOptions() {
   newModelProviderSelect.replaceChildren();
