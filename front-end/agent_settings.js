@@ -16,6 +16,9 @@ import {
 import {
   renderModels as renderModelList,
   renderModelProviderOptions,
+  openModelModal as showModelModal,
+  openEditModelModal as showEditModelModal,
+  closeModelModal as hideModelModal,
 } from './features/settings/models.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
@@ -121,65 +124,47 @@ function renderProviders() {
   });
 }
 
-
 function openModelModal() {
-  editingModelId = null;
-
-  renderModelProviderOptions({
+  showModelModal({
+    modelModal,
+    modelModalTitle,
+    saveModelButton,
+    profileNameInput: newModelProfileNameInput,
     providerSelect: newModelProviderSelect,
+    modelNameInput: newModelNameInput,
+    enabledInput: newModelEnabledInput,
     settingsState,
+    setEditingModelId: value => {
+      editingModelId = value;
+    },
   });
-  modelModalTitle.textContent = 'Add model';
-  saveModelButton.textContent = 'Add model';
-
-  newModelProfileNameInput.value = '';
-  newModelProviderSelect.value = '';
-  newModelNameInput.value = '';
-  newModelEnabledInput.checked = true;
-
-  modelModal.hidden = false;
-  newModelProfileNameInput.focus();
 }
 
 function openEditModelModal(modelId) {
-  const model = settingsState.draft.models.find(
-    item => item.id === modelId
-  );
-
-  if (!model) {
-    showStatus('Model not found.', true);
-    return;
-  }
-
-  editingModelId = modelId;
-
-  renderModelProviderOptions({
-    providerSelect: newModelProviderSelect,
+  showEditModelModal({
+    modelId,
     settingsState,
+    modelModal,
+    modelModalTitle,
+    saveModelButton,
+    profileNameInput: newModelProfileNameInput,
+    providerSelect: newModelProviderSelect,
+    modelNameInput: newModelNameInput,
+    enabledInput: newModelEnabledInput,
+    setEditingModelId: value => {
+      editingModelId = value;
+    },
+    showStatus,
   });
-
-  modelModalTitle.textContent = 'Edit model';
-  saveModelButton.textContent = 'Save changes';
-
-  newModelProfileNameInput.value = model.name;
-  newModelProviderSelect.value = model.provider_id;
-  newModelNameInput.value = model.model_name;
-  newModelEnabledInput.checked = model.enabled;
-
-  if (newModelProviderSelect.value !== model.provider_id) {
-    showStatus(
-      'This model belongs to a disabled provider. Select an enabled provider to edit it.',
-      true
-    );
-  }
-
-  modelModal.hidden = false;
-  newModelProfileNameInput.focus();
 }
 
 function closeModelModal() {
-  modelModal.hidden = true;
-  editingModelId = null;
+  hideModelModal({
+    modelModal,
+    setEditingModelId: value => {
+      editingModelId = value;
+    },
+  });
 }
 
 function renderModels() {

@@ -128,3 +128,105 @@ export function renderModelProviderOptions({
       providerSelect.append(option);
     });
 }
+
+
+/**
+ * Opens the modal for registering a new model.
+ *
+ * @param {Object} options - Modal elements and state dependencies.
+ */
+export function openModelModal({
+  modelModal,
+  modelModalTitle,
+  saveModelButton,
+  profileNameInput,
+  providerSelect,
+  modelNameInput,
+  enabledInput,
+  settingsState,
+  setEditingModelId,
+}) {
+  setEditingModelId(null);
+
+  renderModelProviderOptions({
+    providerSelect,
+    settingsState,
+  });
+
+  modelModalTitle.textContent = 'Add model';
+  saveModelButton.textContent = 'Add model';
+
+  profileNameInput.value = '';
+  providerSelect.value = '';
+  modelNameInput.value = '';
+  enabledInput.checked = true;
+
+  modelModal.hidden = false;
+  profileNameInput.focus();
+}
+
+/**
+ * Opens the modal with an existing model's configuration.
+ *
+ * @param {Object} options - Modal elements and state dependencies.
+ */
+export function openEditModelModal({
+  modelId,
+  settingsState,
+  modelModal,
+  modelModalTitle,
+  saveModelButton,
+  profileNameInput,
+  providerSelect,
+  modelNameInput,
+  enabledInput,
+  setEditingModelId,
+  showStatus,
+}) {
+  const model = settingsState.draft.models.find(
+    item => item.id === modelId
+  );
+
+  if (!model) {
+    showStatus('Model not found.', true);
+    return;
+  }
+
+  setEditingModelId(modelId);
+
+  renderModelProviderOptions({
+    providerSelect,
+    settingsState,
+  });
+
+  modelModalTitle.textContent = 'Edit model';
+  saveModelButton.textContent = 'Save changes';
+
+  profileNameInput.value = model.name;
+  providerSelect.value = model.provider_id;
+  modelNameInput.value = model.model_name;
+  enabledInput.checked = model.enabled;
+
+  if (providerSelect.value !== model.provider_id) {
+    showStatus(
+      'This model belongs to a disabled provider. Select an enabled provider to edit it.',
+      true
+    );
+  }
+
+  modelModal.hidden = false;
+  profileNameInput.focus();
+}
+
+/**
+ * Closes the model modal and clears its editing state.
+ *
+ * @param {Object} options - Modal and state dependencies.
+ */
+export function closeModelModal({
+  modelModal,
+  setEditingModelId,
+}) {
+  modelModal.hidden = true;
+  setEditingModelId(null);
+}
