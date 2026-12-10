@@ -12,6 +12,8 @@
  */
 
 import { createSettingsToggle } from './settings-ui.js';
+import { requestJson } from './settings-api.js';
+import { showStatus } from './settings-state.js';
 
 /**
  * Renders configured models and available active model options.
@@ -229,4 +231,60 @@ export function closeModelModal({
 }) {
   modelModal.hidden = true;
   setEditingModelId(null);
+}
+
+
+/**
+ * Enables or disables a model and immediately persists the change.
+ *
+ * @param {Object} options - Model update dependencies.
+ */
+export async function updateModelEnabled({
+  modelId,
+  enabled,
+  input,
+  text,
+  settingsState,
+  renderModels,
+}) {
+  input.disabled = true;
+  showStatus('Updating model...');
+
+  try {
+    const result = await requestJson(
+      `/api/models/${encodeURIComponent(modelId)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ enabled }),
+      }
+    );
+
+    const index = settingsState.draft.models.findIndex(
+      model => model.id === modelId
+    );
+
+    if (index !== -1) {
+      settingsState.draft.models[index] = result.model;
+    }
+
+    settingsState.draft.selected_model_id = result.selected_model_id;
+    settingsState.data.settings.models = [...settingsState.draft.models];
+    settingsState.data.settings.selected_model_id = result.selected_model_id;
+
+    renderModels();
+
+    showStatus('Model status saved successfully.');
+
+  } catch (error) {
+    input.checked = !enabled;
+    text.textContent = !enabled ? 'Enabled' : 'Disabled';
+
+    showStatus(error.message || 'Could not update model.', true);
+
+  } finally {
+    input.disabled = false;
+  }
 }

@@ -19,6 +19,7 @@ import {
   openModelModal as showModelModal,
   openEditModelModal as showEditModelModal,
   closeModelModal as hideModelModal,
+  updateModelEnabled as updateModelStatus,
 } from './features/settings/models.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
@@ -72,46 +73,14 @@ async function updateProviderEnabled(providerId, enabled, input, text) {
 }
 
 async function updateModelEnabled(modelId, enabled, input, text) {
-  input.disabled = true;
-  showStatus('Updating model...');
-
-  try {
-    const result = await requestJson(
-      `/api/models/${encodeURIComponent(modelId)}`,
-      {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ enabled }),
-      }
-    );
-
-    const index = settingsState.draft.models.findIndex(
-      model => model.id === modelId
-    );
-
-    if (index !== -1) {
-      settingsState.draft.models[index] = result.model;
-    }
-
-    settingsState.draft.selected_model_id = result.selected_model_id;
-    settingsState.data.settings.models = [...settingsState.draft.models];
-    settingsState.data.settings.selected_model_id = result.selected_model_id;
-
-    renderModels();
-
-    showStatus('Model status saved successfully.');
-
-  } catch (error) {
-    input.checked = !enabled;
-    text.textContent = !enabled ? 'Enabled' : 'Disabled';
-
-    showStatus(error.message || 'Could not update model.', true);
-
-  } finally {
-    input.disabled = false;
-  }
+  await updateModelStatus({
+    modelId,
+    enabled,
+    input,
+    text,
+    settingsState,
+    renderModels,
+  });
 }
 
 function renderProviders() {
