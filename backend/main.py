@@ -442,7 +442,9 @@ async def edit_model(
 
     if (settings.selected_model_id == model_id and (not model.enabled or not provider.enabled)):
         settings.selected_model_id = None
-        save_settings(settings)
+
+    # Persist every model edit, regardless of whether it is selected.
+    save_settings(settings)
 
     return {
         "model": model.model_dump(mode="json"),
