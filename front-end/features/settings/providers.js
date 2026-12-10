@@ -176,6 +176,131 @@ export async function updateProviderEnabled({
   }
 }
 
+
+/**
+ * Adds a new provider or updates an existing provider.
+ *
+ * @param {Object} options - Dependencies required for saving.
+ * @param {Object} options.elements - Provider modal elements.
+ * @param {Object} options.settingsState - Shared settings state.
+ * @param {string|null} options.editingProviderId - Provider being edited.
+ * @param {Function} options.setEditingProviderId - Updates editing state.
+ * @param {Function} options.renderProviders - Refreshes provider list.
+ * @param {Function} options.renderModels - Refreshes model list.
+ * @param {Function} options.closeProviderModal - Closes provider modal.
+ */
+export async function saveProvider({
+  elements,
+  settingsState,
+  editingProviderId,
+  setEditingProviderId,
+  renderProviders,
+  renderModels,
+  closeProviderModal,
+}) {
+  const {
+    newProviderNameInput,
+    newProviderTypeSelect,
+    newProviderBaseUrlInput,
+    saveProviderButton,
+  } = elements;
+
+  const name = newProviderNameInput.value.trim();
+  const providerType = newProviderTypeSelect.value;
+  const baseUrl = newProviderBaseUrlInput.value.trim();
+
+  if (!name) {
+    showStatus('Enter a provider name.', true);
+    return;
+  }
+
+  const apiKeyEnvironment = {
+    openai: 'OPENAI_API_KEY',
+    anthropic: 'ANTHROPIC_API_KEY',
+    google: 'GEMINI_API_KEY',
+    openrouter: 'OPENROUTER_API_KEY',
+  };
+
+  const isEditing = Boolean(editingProviderId);
+
+  const existingProvider = isEditing
+    ? settingsState.draft.providers.find(
+        provider => provider.id === editingProviderId
+      )
+    : null;
+
+  if (isEditing && !existingProvider) {
+    showStatus('Provider not found.', true);
+    return;
+  }
+
+  const provider = {
+    id: isEditing ? editingProviderId : crypto.randomUUID(),
+    name,
+    provider_type: providerType,
+    base_url: baseUrl || null,
+    api_key_required: providerType !== 'ollama',
+    api_key_env: apiKeyEnvironment[providerType] || null,
+    enabled: isEditing ? existingProvider.enabled : true,
+  };
+
+  saveProviderButton.disabled = true;
+  showStatus(isEditing ? 'Updating provider...' : 'Adding provider...');
+
+  try {
+    const result = await requestJson(
+      isEditing
+        ? `/api/providers/${encodeURIComponent(editingProviderId)}`
+        : '/api/providers',
+      {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(provider),
+      }
+    );
+
+    const index = settingsState.draft.providers.findIndex(
+      item => item.id === result.provider.id
+    );
+
+    if (index !== -1) {
+      settingsState.draft.providers[index] = result.provider;
+    } else {
+      settingsState.draft.providers.push(result.provider);
+    }
+
+    settingsState.data.settings.providers = [...settingsState.draft.providers];
+
+    renderProviders();
+    renderModels();
+
+    closeProviderModal();
+
+    setEditingProviderId(null);
+
+    newProviderNameInput.value = '';
+    newProviderBaseUrlInput.value = '';
+
+    showStatus(
+      isEditing
+        ? 'Provider updated successfully.'
+        : 'Provider added and saved successfully.'
+    );
+
+  } catch (error) {
+    showStatus(
+      error.message || 'Could not save provider.',
+      true
+    );
+
+  } finally {
+    saveProviderButton.disabled = false;
+  }
+}
+
+
 /**
  * Opens the provider modal for adding a new provider.
  */

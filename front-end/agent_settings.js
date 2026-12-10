@@ -10,6 +10,7 @@ import {
   openEditProviderModal as showEditProviderModal,
   closeProviderModal as hideProviderModal,
   updateProviderEnabled as updateProviderStatus,
+  saveProvider as saveProviderDetails,
 } from './features/settings/providers.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
@@ -435,99 +436,22 @@ function closeProviderModal() {
 }
 
 async function addProvider() {
-  const name = newProviderNameInput.value.trim();
-  const providerType = newProviderTypeSelect.value;
-  const baseUrl = newProviderBaseUrlInput.value.trim();
-
-  if (!name) {
-    showStatus('Enter a provider name.', true);
-    return;
-  }
-
-  const apiKeyEnvironment = {
-    openai: 'OPENAI_API_KEY',
-    anthropic: 'ANTHROPIC_API_KEY',
-    google: 'GEMINI_API_KEY',
-    openrouter: 'OPENROUTER_API_KEY',
-  };
-
-  const isEditing = Boolean(editingProviderId);
-
-  const existingProvider = isEditing
-    ? settingsState.draft.providers.find(
-      provider => provider.id === editingProviderId
-    )
-    : null;
-
-  if (isEditing && !existingProvider) {
-    showStatus('Provider not found.', true);
-    return;
-  }
-
-  const provider = {
-    id: isEditing ? editingProviderId : crypto.randomUUID(),
-    name,
-    provider_type: providerType,
-    base_url: baseUrl || null,
-    api_key_required: providerType !== 'ollama',
-    api_key_env: apiKeyEnvironment[providerType] || null,
-    enabled: isEditing ? existingProvider.enabled : true,
-  };
-
-  saveProviderButton.disabled = true;
-  showStatus(isEditing ? 'Updating provider...' : 'Adding provider...');
-
-  try {
-    const result = await requestJson(
-      isEditing
-        ? `/api/providers/${encodeURIComponent(editingProviderId)}`
-        : '/api/providers',
-      {
-        method: isEditing ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(provider),
-      }
-    );
-
-    const index = settingsState.draft.providers.findIndex(
-      item => item.id === result.provider.id
-    );
-
-    if (index !== -1) {
-      settingsState.draft.providers[index] = result.provider;
-    } else {
-      settingsState.draft.providers.push(result.provider);
-    }
-
-    settingsState.data.settings.providers = [...settingsState.draft.providers];
-
-    renderProviders();
-    renderModels();
-
-    closeProviderModal();
-
-    editingProviderId = null;
-
-    newProviderNameInput.value = '';
-    newProviderBaseUrlInput.value = '';
-
-    showStatus(
-      isEditing
-        ? 'Provider updated successfully.'
-        : 'Provider added and saved successfully.'
-    );
-
-  } catch (error) {
-    showStatus(
-      error.message || 'Could not save provider.',
-      true
-    );
-
-  } finally {
-    saveProviderButton.disabled = false;
-  }
+  await saveProviderDetails({
+    elements: {
+      newProviderNameInput,
+      newProviderTypeSelect,
+      newProviderBaseUrlInput,
+      saveProviderButton,
+    },
+    settingsState,
+    editingProviderId,
+    setEditingProviderId: value => {
+      editingProviderId = value;
+    },
+    renderProviders,
+    renderModels,
+    closeProviderModal,
+  });
 }
 
 async function deleteProvider(providerId) {
