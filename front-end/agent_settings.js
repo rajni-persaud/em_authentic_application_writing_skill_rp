@@ -20,6 +20,7 @@ import {
   openEditModelModal as showEditModelModal,
   closeModelModal as hideModelModal,
   updateModelEnabled as updateModelStatus,
+  saveModel as saveModelDetails,
 } from './features/settings/models.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
@@ -148,98 +149,23 @@ function renderModels() {
 }
 
 async function addModel() {
-  const profileName = newModelProfileNameInput.value.trim();
-  const providerId = newModelProviderSelect.value;
-  const modelName = newModelNameInput.value.trim();
-
-  if (!providerId) {
-    showStatus('Select an enabled provider for this model.', true);
-    return;
-  }
-
-  if (!modelName) {
-    showStatus('Enter a model name.', true);
-    return;
-  }
-
-  const isEditing = Boolean(editingModelId);
-
-  const existingModel = isEditing
-    ? settingsState.draft.models.find(
-      model => model.id === editingModelId
-    )
-    : null;
-
-  if (isEditing && !existingModel) {
-    showStatus('Model not found.', true);
-    return;
-  }
-
-  const model = {
-    id: isEditing ? editingModelId : crypto.randomUUID(),
-    name: profileName || modelName,
-    model_name: modelName,
-    provider_id: providerId,
-    enabled: newModelEnabledInput.checked,
-  };
-
-  saveModelButton.disabled = true;
-
-  showStatus(isEditing ? 'Updating model...' : 'Adding model...');
-
-  try {
-    const result = await requestJson(
-      isEditing
-        ? `/api/models/${encodeURIComponent(editingModelId)}`
-        : '/api/models',
-      {
-        method: isEditing ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(model),
-      }
-    );
-
-    const index = settingsState.draft.models.findIndex(
-      item => item.id === result.model.id
-    );
-
-    if (index !== -1) {
-      settingsState.draft.models[index] = result.model;
-    } else {
-      settingsState.draft.models.push(result.model);
-    }
-
-    if (isEditing) {
-      settingsState.draft.selected_model_id = result.selected_model_id;
-      settingsState.data.settings.selected_model_id = result.selected_model_id;
-    }
-
-    settingsState.data.settings.models = [...settingsState.draft.models];
-
-    renderModels();
-
-    closeModelModal();
-    editingModelId = null;
-
-    showStatus(
-      isEditing
-        ? 'Model updated and saved successfully.'
-        : 'Model added and saved successfully.'
-    );
-
-  } catch (error) {
-    showStatus(
-      error.message || 'Could not save model.',
-      true
-    );
-
-  } finally {
-    saveModelButton.disabled = false;
-  }
+  await saveModelDetails({
+    elements: {
+      profileNameInput: newModelProfileNameInput,
+      providerSelect: newModelProviderSelect,
+      modelNameInput: newModelNameInput,
+      enabledInput: newModelEnabledInput,
+      saveButton: saveModelButton,
+    },
+    settingsState,
+    editingModelId,
+    setEditingModelId: value => {
+      editingModelId = value;
+    },
+    renderModels,
+    closeModelModal,
+  });
 }
-
 
 async function deleteModel(modelId) {
   const model = settingsState.draft.models.find(

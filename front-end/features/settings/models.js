@@ -288,3 +288,119 @@ export async function updateModelEnabled({
     input.disabled = false;
   }
 }
+
+
+/**
+ * Creates a new model or updates an existing model.
+ *
+ * Changes are immediately persisted through the backend API.
+ *
+ * @param {Object} options - Model form, state, and UI dependencies.
+ */
+export async function saveModel({
+  elements,
+  settingsState,
+  editingModelId,
+  setEditingModelId,
+  renderModels,
+  closeModelModal,
+}) {
+  const {
+    profileNameInput,
+    providerSelect,
+    modelNameInput,
+    enabledInput,
+    saveButton,
+  } = elements;
+
+  const profileName = profileNameInput.value.trim();
+  const providerId = providerSelect.value;
+  const modelName = modelNameInput.value.trim();
+
+  if (!providerId) {
+    showStatus('Select an enabled provider for this model.', true);
+    return;
+  }
+
+  if (!modelName) {
+    showStatus('Enter a model name.', true);
+    return;
+  }
+
+  const isEditing = Boolean(editingModelId);
+
+  const existingModel = isEditing
+    ? settingsState.draft.models.find(
+        model => model.id === editingModelId
+      )
+    : null;
+
+  if (isEditing && !existingModel) {
+    showStatus('Model not found.', true);
+    return;
+  }
+
+  const model = {
+    id: isEditing ? editingModelId : crypto.randomUUID(),
+    name: profileName || modelName,
+    model_name: modelName,
+    provider_id: providerId,
+    enabled: enabledInput.checked,
+  };
+
+  saveButton.disabled = true;
+
+  showStatus(isEditing ? 'Updating model...' : 'Adding model...');
+
+  try {
+    const result = await requestJson(
+      isEditing
+        ? `/api/models/${encodeURIComponent(editingModelId)}`
+        : '/api/models',
+      {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(model),
+      }
+    );
+
+    const index = settingsState.draft.models.findIndex(
+      item => item.id === result.model.id
+    );
+
+    if (index !== -1) {
+      settingsState.draft.models[index] = result.model;
+    } else {
+      settingsState.draft.models.push(result.model);
+    }
+
+    if (isEditing) {
+      settingsState.draft.selected_model_id = result.selected_model_id;
+      settingsState.data.settings.selected_model_id = result.selected_model_id;
+    }
+
+    settingsState.data.settings.models = [...settingsState.draft.models];
+
+    renderModels();
+
+    closeModelModal();
+    setEditingModelId(null);
+
+    showStatus(
+      isEditing
+        ? 'Model updated and saved successfully.'
+        : 'Model added and saved successfully.'
+    );
+
+  } catch (error) {
+    showStatus(
+      error.message || 'Could not save model.',
+      true
+    );
+
+  } finally {
+    saveButton.disabled = false;
+  }
+}
