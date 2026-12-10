@@ -21,6 +21,7 @@ import {
   closeModelModal as hideModelModal,
   updateModelEnabled as updateModelStatus,
   saveModel as saveModelDetails,
+  deleteModel as removeModel,
 } from './features/settings/models.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
@@ -168,48 +169,11 @@ async function addModel() {
 }
 
 async function deleteModel(modelId) {
-  const model = settingsState.draft.models.find(
-    item => item.id === modelId
-  );
-
-  if (!model) {
-    showStatus('Model not found.', true);
-    return;
-  }
-
-  const confirmed = window.confirm(
-    `Are you sure you want to delete "${model.name}"?\n\nThis action cannot be undone.`
-  );
-
-  if (!confirmed) return;
-
-  showStatus('Deleting model...');
-
-  try {
-    const result = await requestJson(
-      `/api/models/${encodeURIComponent(modelId)}`,
-      { method: 'DELETE' }
-    );
-
-    settingsState.draft.models = settingsState.draft.models.filter(
-      item => item.id !== modelId
-    );
-
-    settingsState.draft.selected_model_id = result.selected_model_id;
-
-    settingsState.data.settings.models = [...settingsState.draft.models];
-    settingsState.data.settings.selected_model_id = result.selected_model_id;
-
-    renderModels();
-
-    showStatus('Model deleted successfully.');
-
-  } catch (error) {
-    showStatus(
-      error.message || 'Could not delete model.',
-      true
-    );
-  }
+  await removeModel({
+    modelId,
+    settingsState,
+    renderModels,
+  });
 }
 
 function openProviderModal() {

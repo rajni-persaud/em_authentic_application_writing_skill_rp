@@ -404,3 +404,58 @@ export async function saveModel({
     saveButton.disabled = false;
   }
 }
+
+/**
+ * Deletes a model and synchronizes the updated model list with settings state.
+ *
+ * @param {string} modelId - ID of the model to delete.
+ * @param {object} settingsState - Shared settings state.
+ * @param {Function} renderModels - Callback to refresh the model list.
+ */
+export async function deleteModel({
+  modelId,
+  settingsState,
+  renderModels,
+}) {
+  const model = settingsState.draft.models.find(
+    item => item.id === modelId
+  );
+
+  if (!model) {
+    showStatus('Model not found.', true);
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${model.name}"?\n\nThis action cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  showStatus('Deleting model...');
+
+  try {
+    const result = await requestJson(
+      `/api/models/${encodeURIComponent(modelId)}`,
+      { method: 'DELETE' }
+    );
+
+    settingsState.draft.models = settingsState.draft.models.filter(
+      item => item.id !== modelId
+    );
+
+    settingsState.draft.selected_model_id = result.selected_model_id;
+
+    settingsState.data.settings.models = [...settingsState.draft.models];
+    settingsState.data.settings.selected_model_id = result.selected_model_id;
+
+    renderModels();
+
+    showStatus('Model deleted successfully.');
+  } catch (error) {
+    showStatus(
+      error.message || 'Could not delete model.',
+      true
+    );
+  }
+}
