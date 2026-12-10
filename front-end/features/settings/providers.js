@@ -11,6 +11,8 @@
  */
 
 import { createSettingsToggle } from './settings-ui.js';
+import { requestJson } from './settings-api.js';
+import { showStatus } from './settings-state.js';
 
 /**
  * Renders the configured providers.
@@ -107,6 +109,71 @@ export function renderProviders({
 
     providerList.append(item);
   });
+}
+
+
+/**
+ * Updates a provider's enabled status.
+ *
+ * @param {Object} options - Dependencies required for the update.
+ * @param {string} options.providerId - Provider identifier.
+ * @param {boolean} options.enabled - New enabled status.
+ * @param {HTMLInputElement} options.input - Toggle input element.
+ * @param {HTMLElement} options.text - Toggle status text element.
+ * @param {Object} options.settingsState - Shared settings state.
+ * @param {Function} options.renderProviders - Provider rendering callback.
+ * @param {Function} options.renderModels - Model rendering callback.
+ */
+export async function updateProviderEnabled({
+  providerId,
+  enabled,
+  input,
+  text,
+  settingsState,
+  renderProviders,
+  renderModels,
+}) {
+  input.disabled = true;
+  showStatus('Updating provider...');
+
+  try {
+    const result = await requestJson(
+      `/api/providers/${encodeURIComponent(providerId)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ enabled }),
+      }
+    );
+
+    const index = settingsState.draft.providers.findIndex(
+      provider => provider.id === providerId
+    );
+
+    if (index !== -1) {
+      settingsState.draft.providers[index] = result.provider;
+    }
+
+    settingsState.draft.selected_model_id = result.selected_model_id;
+    settingsState.data.settings.providers = [...settingsState.draft.providers];
+    settingsState.data.settings.selected_model_id = result.selected_model_id;
+
+    renderProviders();
+    renderModels();
+
+    showStatus('Provider status saved successfully.');
+
+  } catch (error) {
+    input.checked = !enabled;
+    text.textContent = !enabled ? 'Enabled' : 'Disabled';
+
+    showStatus(error.message || 'Could not update provider.', true);
+
+  } finally {
+    input.disabled = false;
+  }
 }
 
 /**

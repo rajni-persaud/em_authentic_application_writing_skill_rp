@@ -9,6 +9,7 @@ import {
   openProviderModal as showProviderModal,
   openEditProviderModal as showEditProviderModal,
   closeProviderModal as hideProviderModal,
+  updateProviderEnabled as updateProviderStatus,
 } from './features/settings/providers.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
@@ -50,49 +51,16 @@ const modelModalTitle = document.querySelector('#modelModalTitle');
 const PROMPT_MODE_STORAGE_KEY = 'writingCoachSelectedPromptMode';
 
 async function updateProviderEnabled(providerId, enabled, input, text) {
-  input.disabled = true;
-  showStatus('Updating provider...');
-
-  try {
-    const result = await requestJson(
-      `/api/providers/${encodeURIComponent(providerId)}`,
-      {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ enabled }),
-      }
-    );
-
-    const index = settingsState.draft.providers.findIndex(
-      provider => provider.id === providerId
-    );
-
-    if (index !== -1) {
-      settingsState.draft.providers[index] = result.provider;
-    }
-
-    settingsState.draft.selected_model_id = result.selected_model_id;
-    settingsState.data.settings.providers = [...settingsState.draft.providers];
-    settingsState.data.settings.selected_model_id = result.selected_model_id;
-
-    renderProviders();
-    renderModels();
-
-    showStatus('Provider status saved successfully.');
-
-  } catch (error) {
-    input.checked = !enabled;
-    text.textContent = !enabled ? 'Enabled' : 'Disabled';
-
-    showStatus(error.message || 'Could not update provider.', true);
-
-  } finally {
-    input.disabled = false;
-  }
+  await updateProviderStatus({
+    providerId,
+    enabled,
+    input,
+    text,
+    settingsState,
+    renderProviders,
+    renderModels,
+  });
 }
-
 
 async function updateModelEnabled(modelId, enabled, input, text) {
   input.disabled = true;
@@ -311,8 +279,8 @@ async function addModel() {
 
   const existingModel = isEditing
     ? settingsState.draft.models.find(
-        model => model.id === editingModelId
-      )
+      model => model.id === editingModelId
+    )
     : null;
 
   if (isEditing && !existingModel) {
@@ -487,8 +455,8 @@ async function addProvider() {
 
   const existingProvider = isEditing
     ? settingsState.draft.providers.find(
-        provider => provider.id === editingProviderId
-      )
+      provider => provider.id === editingProviderId
+    )
     : null;
 
   if (isEditing && !existingProvider) {
@@ -679,7 +647,7 @@ async function saveSettings(event) {
     settingsState.data.settings = result.settings;
     settingsState.data.provider_api_keys_configured =
       result.provider_api_keys_configured;
-      renderProviders();
+    renderProviders();
 
     showStatus('Settings saved on this computer. New replies will use these settings.');
   } catch (error) {
