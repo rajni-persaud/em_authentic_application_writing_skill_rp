@@ -302,6 +302,76 @@ export async function saveProvider({
 
 
 /**
+ * Deletes a provider after checking for associated models.
+ *
+ * @param {Object} options - Dependencies required for deletion.
+ * @param {string} options.providerId - Provider identifier.
+ * @param {Object} options.settingsState - Shared settings state.
+ * @param {Function} options.renderProviders - Refreshes provider list.
+ * @param {Function} options.renderModels - Refreshes model list.
+ */
+export async function deleteProvider({
+  providerId,
+  settingsState,
+  renderProviders,
+  renderModels,
+}) {
+  const provider = settingsState.draft.providers.find(
+    item => item.id === providerId
+  );
+
+  if (!provider) {
+    showStatus('Provider not found.', true);
+    return;
+  }
+
+  const associatedModels = settingsState.draft.models.filter(
+    model => model.provider_id === providerId
+  );
+
+  if (associatedModels.length > 0) {
+    showStatus(
+      `Cannot delete ${provider.name}. Delete its ${associatedModels.length} associated model(s) first.`,
+      true
+    );
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${provider.name}"?\n\nThis action cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  showStatus('Deleting provider...');
+
+  try {
+    await requestJson(
+      `/api/providers/${encodeURIComponent(providerId)}`,
+      { method: 'DELETE' }
+    );
+
+    settingsState.draft.providers = settingsState.draft.providers.filter(
+      item => item.id !== providerId
+    );
+
+    settingsState.data.settings.providers = [...settingsState.draft.providers];
+
+    if (settingsState.data.provider_api_keys_configured) {
+      delete settingsState.data.provider_api_keys_configured[providerId];
+    }
+
+    renderProviders();
+    renderModels();
+
+    showStatus('Provider deleted successfully.');
+
+  } catch (error) {
+    showStatus(error.message || 'Could not delete provider.', true);
+  }
+}
+
+/**
  * Opens the provider modal for adding a new provider.
  */
 export function openProviderModal({

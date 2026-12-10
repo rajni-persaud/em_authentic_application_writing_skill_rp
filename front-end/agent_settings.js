@@ -11,6 +11,7 @@ import {
   closeProviderModal as hideProviderModal,
   updateProviderEnabled as updateProviderStatus,
   saveProvider as saveProviderDetails,
+  deleteProvider as removeProvider,
 } from './features/settings/providers.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
@@ -455,59 +456,12 @@ async function addProvider() {
 }
 
 async function deleteProvider(providerId) {
-  const provider = settingsState.draft.providers.find(
-    item => item.id === providerId
-  );
-
-  if (!provider) {
-    showStatus('Provider not found.', true);
-    return;
-  }
-
-  const associatedModels = settingsState.draft.models.filter(
-    model => model.provider_id === providerId
-  );
-
-  if (associatedModels.length > 0) {
-    showStatus(
-      `Cannot delete ${provider.name}. Delete its ${associatedModels.length} associated model(s) first.`,
-      true
-    );
-    return;
-  }
-
-  const confirmed = window.confirm(
-    `Are you sure you want to delete "${provider.name}"?\n\nThis action cannot be undone.`
-  );
-
-  if (!confirmed) return;
-
-  showStatus('Deleting provider...');
-
-  try {
-    await requestJson(
-      `/api/providers/${encodeURIComponent(providerId)}`,
-      { method: 'DELETE' }
-    );
-
-    settingsState.draft.providers = settingsState.draft.providers.filter(
-      item => item.id !== providerId
-    );
-
-    settingsState.data.settings.providers = [...settingsState.draft.providers];
-
-    if (settingsState.data.provider_api_keys_configured) {
-      delete settingsState.data.provider_api_keys_configured[providerId];
-    }
-
-    renderProviders();
-    renderModels();
-
-    showStatus('Provider deleted successfully.');
-
-  } catch (error) {
-    showStatus(error.message || 'Could not delete provider.', true);
-  }
+  await removeProvider({
+    providerId,
+    settingsState,
+    renderProviders,
+    renderModels,
+  });
 }
 
 function stashPromptEditor() {
