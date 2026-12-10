@@ -108,3 +108,72 @@ export function renderProviders({
     providerList.append(item);
   });
 }
+
+/**
+ * Opens the provider modal for adding a new provider.
+ */
+export function openProviderModal({
+  providerModal,
+  providerModalTitle,
+  saveProviderButton,
+  newProviderNameInput,
+  newProviderTypeSelect,
+  newProviderBaseUrlInput,
+  setEditingProviderId,
+}) {
+  setEditingProviderId(null);
+
+  providerModalTitle.textContent = 'Add provider';
+  saveProviderButton.textContent = 'Add provider';
+
+  newProviderNameInput.value = '';
+  newProviderTypeSelect.value = 'ollama';
+  newProviderBaseUrlInput.value = '';
+
+  providerModal.hidden = false;
+  newProviderNameInput.focus();
+}
+
+/**
+ * Opens the provider modal with the selected provider's details.
+ */
+export function openEditProviderModal({
+  providerId,
+  settingsState,
+  providerModal,
+  providerModalTitle,
+  saveProviderButton,
+  newProviderNameInput,
+  newProviderTypeSelect,
+  newProviderBaseUrlInput,
+  setEditingProviderId,
+  showStatus,
+}) {
+  const provider = settingsState.draft.providers.find(
+    item => item.id === providerId
+  );
+
+  if (!provider) {
+    showStatus('Provider not found.', true);
+    return;
+  }
+
+  setEditingProviderId(providerId);
+
+  providerModalTitle.textContent = 'Edit provider';
+  saveProviderButton.textContent = 'Save changes';
+
+  newProviderNameInput.value = provider.name;
+  newProviderTypeSelect.value = provider.provider_type;
+  newProviderBaseUrlInput.value = provider.base_url || '';
+
+  providerModal.hidden = false;
+  newProviderNameInput.focus();
+}
+
+/**
+ * Closes the provider modal.
+ */
+export function closeProviderModal({ providerModal }) {
+  providerModal.hidden = true;
+}

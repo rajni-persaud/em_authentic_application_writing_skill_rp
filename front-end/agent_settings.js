@@ -4,7 +4,12 @@ import {
   settingsState,
 } from './features/settings/settings-state.js';
 import { createSettingsToggle } from './features/settings/settings-ui.js';
-import { renderProviders as renderProviderList } from './features/settings/providers.js';
+import {
+  renderProviders as renderProviderList,
+  openProviderModal as showProviderModal,
+  openEditProviderModal as showEditProviderModal,
+  closeProviderModal as hideProviderModal,
+} from './features/settings/providers.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
@@ -426,46 +431,39 @@ async function deleteModel(modelId) {
   }
 }
 
-
 function openProviderModal() {
-  editingProviderId = null;
-
-  providerModalTitle.textContent = 'Add provider';
-  saveProviderButton.textContent = 'Add provider';
-
-  newProviderNameInput.value = '';
-  newProviderTypeSelect.value = 'ollama';
-  newProviderBaseUrlInput.value = '';
-
-  providerModal.hidden = false;
-  newProviderNameInput.focus();
+  showProviderModal({
+    providerModal,
+    providerModalTitle,
+    saveProviderButton,
+    newProviderNameInput,
+    newProviderTypeSelect,
+    newProviderBaseUrlInput,
+    setEditingProviderId: value => {
+      editingProviderId = value;
+    },
+  });
 }
 
 function openEditProviderModal(providerId) {
-  const provider = settingsState.draft.providers.find(
-    item => item.id === providerId
-  );
-
-  if (!provider) {
-    showStatus('Provider not found.', true);
-    return;
-  }
-
-  editingProviderId = providerId;
-
-  providerModalTitle.textContent = 'Edit provider';
-  saveProviderButton.textContent = 'Save changes';
-
-  newProviderNameInput.value = provider.name;
-  newProviderTypeSelect.value = provider.provider_type;
-  newProviderBaseUrlInput.value = provider.base_url || '';
-
-  providerModal.hidden = false;
-  newProviderNameInput.focus();
+  showEditProviderModal({
+    providerId,
+    settingsState,
+    providerModal,
+    providerModalTitle,
+    saveProviderButton,
+    newProviderNameInput,
+    newProviderTypeSelect,
+    newProviderBaseUrlInput,
+    setEditingProviderId: value => {
+      editingProviderId = value;
+    },
+    showStatus,
+  });
 }
 
 function closeProviderModal() {
-  providerModal.hidden = true;
+  hideProviderModal({ providerModal });
 }
 
 async function addProvider() {
