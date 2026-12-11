@@ -459,3 +459,20 @@ export async function deleteModel({
     );
   }
 }
+
+/**
+ * Sets up the active model selection event listener.
+ *
+ * @param {object} options - Model selection dependencies.
+ */
+export function setupSelectedModelEvents({
+  selectedModelSelect,
+  settingsState,
+}) {
+  selectedModelSelect.addEventListener('change', () => {
+    settingsState.draft.selected_model_id =
+      selectedModelSelect.value || null;
+
+    showStatus('Active model changed. Save settings to apply it.');
+  });
+}

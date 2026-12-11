@@ -22,6 +22,7 @@ import {
   updateModelEnabled as updateModelStatus,
   saveModel as saveModelDetails,
   deleteModel as removeModel,
+  setupSelectedModelEvents,
 } from './features/settings/models.js';
 import {
   stashPromptEditor as savePromptDraft,
@@ -379,9 +380,9 @@ cancelProviderButton.addEventListener('click', closeProviderModal);
 
 closeProviderModalButton.addEventListener('click', closeProviderModal);
 
-selectedModelSelect.addEventListener('change', () => {
-  settingsState.draft.selected_model_id = selectedModelSelect.value || null;
-  showStatus('Active model changed. Save settings to apply it.');
+setupSelectedModelEvents({
+  selectedModelSelect,
+  settingsState,
 });
 
 setupPromptEditorEvents({
