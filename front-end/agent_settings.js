@@ -30,6 +30,9 @@ import {
 import {
   setupSettingsNavigation,
 } from './features/settings/settings-navigation.js';
+import {
+  setupWorkspaceTabs,
+} from './features/settings/workspace-tabs.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
@@ -417,30 +420,9 @@ setupSettingsNavigation({
 });
 
 // Switch between the Providers and Models tabs.
-const workspaceTabs = document.querySelectorAll('.settings-tab');
-const workspacePanels = document.querySelectorAll('.settings-tab-panel');
-
-workspaceTabs.forEach(button => {
-  button.addEventListener('click', () => {
-    const target = button.dataset.workspaceTarget;
-
-    workspaceTabs.forEach(tab => {
-      const isActive = tab === button;
-
-      tab.classList.toggle('active', isActive);
-
-      if (isActive) {
-        tab.setAttribute('aria-current', 'page');
-      } else {
-        tab.removeAttribute('aria-current');
-      }
-    });
-
-    workspacePanels.forEach(panel => {
-      panel.hidden = panel.dataset.workspacePanel !== target;
-    });
-  });
+setupWorkspaceTabs({
+  workspaceTabs: document.querySelectorAll('.settings-tab'),
+  workspacePanels: document.querySelectorAll('.settings-tab-panel'),
 });
-
 
 loadSettings();
