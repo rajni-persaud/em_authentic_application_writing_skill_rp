@@ -27,6 +27,9 @@ import {
   stashPromptEditor as savePromptDraft,
   showPromptEditor as displayPromptEditor,
 } from './features/settings/writing-prompts.js';
+import {
+  setupSettingsNavigation,
+} from './features/settings/settings-navigation.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
@@ -407,33 +410,11 @@ document.querySelector('#restorePrompt').addEventListener('click', () => {
   showStatus('Built-in prompt selected. Save settings to apply it.');
 });
 
-
 // Switch between the settings sections.
-const settingsNavItems = document.querySelectorAll('.settings-nav-item');
-const settingsPanels = document.querySelectorAll('.settings-panel');
-
-settingsNavItems.forEach(button => {
-  button.addEventListener('click', () => {
-    const target = button.dataset.settingsTarget;
-
-    settingsNavItems.forEach(item => {
-      const isActive = item === button;
-
-      item.classList.toggle('active', isActive);
-
-      if (isActive) {
-        item.setAttribute('aria-current', 'page');
-      } else {
-        item.removeAttribute('aria-current');
-      }
-    });
-
-    settingsPanels.forEach(panel => {
-      panel.hidden = panel.dataset.settingsPanel !== target;
-    });
-  });
+setupSettingsNavigation({
+  settingsNavItems: document.querySelectorAll('.settings-nav-item'),
+  settingsPanels: document.querySelectorAll('.settings-panel'),
 });
-
 
 // Switch between the Providers and Models tabs.
 const workspaceTabs = document.querySelectorAll('.settings-tab');
