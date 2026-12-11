@@ -23,6 +23,10 @@ import {
   saveModel as saveModelDetails,
   deleteModel as removeModel,
 } from './features/settings/models.js';
+import {
+  stashPromptEditor as savePromptDraft,
+  showPromptEditor as displayPromptEditor,
+} from './features/settings/writing-prompts.js';
 
 // Settings page for provider, model, and writing-prompt configuration.
 // OpenAI credentials are sent to the backend once and are never stored in this page.
@@ -61,6 +65,7 @@ let editingModelId = null;
 const modelModalTitle = document.querySelector('#modelModalTitle');
 
 const PROMPT_MODE_STORAGE_KEY = 'writingCoachSelectedPromptMode';
+let activePromptMode = promptModeSelect.value;
 
 async function updateProviderEnabled(providerId, enabled, input, text) {
   await updateProviderStatus({
@@ -240,22 +245,24 @@ async function deleteProvider(providerId) {
 }
 
 function stashPromptEditor() {
-  if (!settingsState.draft) return;
-  const mode = promptModeSelect.value;
-  if (useCustomPromptInput.checked) {
-    settingsState.draft.prompt_overrides[mode] = promptEditor.value;
-  } else {
-    delete settingsState.draft.prompt_overrides[mode];
-  }
+  savePromptDraft({
+    promptModeSelect,
+    useCustomPromptInput,
+    promptEditor,
+    settingsState,
+    mode: activePromptMode,
+  });
 }
 
 function showPromptEditor() {
-  if (!settingsState.draft || !settingsState.data) return;
-  const mode = promptModeSelect.value;
-  const override = settingsState.draft.prompt_overrides[mode];
-  useCustomPromptInput.checked = Boolean(override);
-  promptEditor.value = override || settingsState.data.default_prompts[mode] || '';
-  promptEditor.disabled = !override;
+  displayPromptEditor({
+    promptModeSelect,
+    useCustomPromptInput,
+    promptEditor,
+    settingsState,
+  });
+
+  activePromptMode = promptModeSelect.value;
 }
 
 async function saveSettings(event) {
