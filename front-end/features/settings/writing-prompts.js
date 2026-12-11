@@ -47,3 +47,57 @@ export function showPromptEditor({
     override || settingsState.data.default_prompts[mode] || '';
   promptEditor.disabled = !override;
 }
+
+
+/**
+ * Sets up event listeners for the prompt editor.
+ *
+ * @param {object} elements - Prompt editor controls.
+ * @param {object} settingsState - Shared settings state.
+ * @param {object} callbacks - Prompt editor callbacks.
+ */
+export function setupPromptEditorEvents({
+  promptModeSelect,
+  useCustomPromptInput,
+  promptEditor,
+  restorePromptButton,
+  settingsState,
+  stashPromptEditor,
+  showPromptEditor,
+  showStatus,
+  storageKey,
+}) {
+  promptModeSelect.addEventListener('change', () => {
+    stashPromptEditor();
+
+    localStorage.setItem(storageKey, promptModeSelect.value);
+
+    showPromptEditor();
+  });
+
+  useCustomPromptInput.addEventListener('change', () => {
+    const mode = promptModeSelect.value;
+
+    if (useCustomPromptInput.checked) {
+      promptEditor.disabled = false;
+
+      if (!settingsState.draft.prompt_overrides[mode]) {
+        promptEditor.value =
+          settingsState.data.default_prompts[mode] || '';
+      }
+    } else {
+      delete settingsState.draft.prompt_overrides[mode];
+      promptEditor.value =
+        settingsState.data.default_prompts[mode] || '';
+      promptEditor.disabled = true;
+    }
+  });
+
+  promptEditor.addEventListener('input', stashPromptEditor);
+
+  restorePromptButton.addEventListener('click', () => {
+    delete settingsState.draft.prompt_overrides[promptModeSelect.value];
+    showPromptEditor();
+    showStatus('Built-in prompt selected. Save settings to apply it.');
+  });
+}

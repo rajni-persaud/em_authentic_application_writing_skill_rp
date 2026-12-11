@@ -26,6 +26,7 @@ import {
 import {
   stashPromptEditor as savePromptDraft,
   showPromptEditor as displayPromptEditor,
+  setupPromptEditorEvents,
 } from './features/settings/writing-prompts.js';
 import {
   setupSettingsNavigation,
@@ -383,34 +384,16 @@ selectedModelSelect.addEventListener('change', () => {
   showStatus('Active model changed. Save settings to apply it.');
 });
 
-promptModeSelect.addEventListener('change', () => {
-  stashPromptEditor();
-
-  localStorage.setItem(
-    PROMPT_MODE_STORAGE_KEY,
-    promptModeSelect.value
-  );
-
-  showPromptEditor();
-});
-useCustomPromptInput.addEventListener('change', () => {
-  const mode = promptModeSelect.value;
-  if (useCustomPromptInput.checked) {
-    promptEditor.disabled = false;
-    if (!settingsState.draft.prompt_overrides[mode]) {
-      promptEditor.value = settingsState.data.default_prompts[mode] || '';
-    }
-  } else {
-    delete settingsState.draft.prompt_overrides[mode];
-    promptEditor.value = settingsState.data.default_prompts[mode] || '';
-    promptEditor.disabled = true;
-  }
-});
-promptEditor.addEventListener('input', stashPromptEditor);
-document.querySelector('#restorePrompt').addEventListener('click', () => {
-  delete settingsState.draft.prompt_overrides[promptModeSelect.value];
-  showPromptEditor();
-  showStatus('Built-in prompt selected. Save settings to apply it.');
+setupPromptEditorEvents({
+  promptModeSelect,
+  useCustomPromptInput,
+  promptEditor,
+  restorePromptButton: document.querySelector('#restorePrompt'),
+  settingsState,
+  stashPromptEditor,
+  showPromptEditor,
+  showStatus,
+  storageKey: PROMPT_MODE_STORAGE_KEY,
 });
 
 // Switch between the settings sections.
