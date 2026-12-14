@@ -2,8 +2,8 @@
 
 import asyncio
 
-from backend.schemas import ChatMessage
-from backend.settings_store import LocalSettings, get_provider_api_key
+from backend.core.schemas import ChatMessage
+from backend.core.settings_store import LocalSettings, get_provider_api_key
 
 
 OPENING_USER_PROMPT = "Begin the conversation now. Follow your instructions and ask the next necessary question."

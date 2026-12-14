@@ -8,13 +8,13 @@ arbitrary file path to read.
 
 from pathlib import Path
 
-from backend.schemas import WritingMode
+from backend.core.schemas import WritingMode
 
 
 # Find the repository root from this file's location rather than relying on
 # the process's current working directory. ``prompts.py`` is in ``backend/``;
 # its parent is the backend folder and the next parent is the project root.
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 # This allowlist is the only connection between API modes and prompt files.
 # The enum keys are validated by ChatRequest before this mapping is used.

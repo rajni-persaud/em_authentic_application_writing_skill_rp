@@ -14,10 +14,10 @@ from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.agent_runtime import generate_reply
-from backend.prompts import load_system_prompt
-from backend.schemas import ChatRequest, ChatResponse, WritingMode
-from backend.settings_store import (
+from backend.core.agent_runtime import generate_reply
+from backend.features.writing_coaches.prompt_registry import load_system_prompt
+from backend.core.schemas import ChatRequest, ChatResponse, WritingMode
+from backend.core.settings_store import (
     LocalSettings,
     ModelConfig,
     ProviderConfig,

@@ -5,10 +5,10 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from backend.schemas import WritingMode
+from backend.core.schemas import WritingMode
 
 
-BACKEND_DIR = Path(__file__).resolve().parent
+BACKEND_DIR = Path(__file__).resolve().parents[1]
 LOCAL_DATA_DIR = BACKEND_DIR / "local_data"
 SETTINGS_FILE = LOCAL_DATA_DIR / "agent_settings.json"
 
