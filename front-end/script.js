@@ -11,7 +11,14 @@ import {
   setupMobileSidebar
 } from './features/navigation/mobile-sidebar.js';
 import { fetchSettingsData } from './shared/api.js';
-import { updateProviderLabels } from './features/providers/provider-labels.js';
+import {
+  getSelectedProvider,
+  updateProviderLabels
+} from './features/providers/provider-labels.js';
+import {
+  getSelectedModel,
+  updateModelLabel
+} from './features/models/model-labels.js';
 import {
   renderChatHistory,
   setupChatHistoryDismissal
@@ -60,6 +67,7 @@ const selectedModeEl = document.querySelector('#selectedMode');
 const modal = document.querySelector('#modeModal');
 const closeModalButton = document.querySelector('#closeModal');
 const mobileScrim = document.querySelector('#mobileScrim');
+const modelLabel = document.querySelector('#modelLabel');
 const providerStatus = document.querySelector('#providerStatus');
 const providerLabel = document.querySelector('#agentProviderLabel');
 const composerDisclaimer = document.querySelector('#composerDisclaimer');
@@ -297,9 +305,19 @@ setupChatComposer({
 // Draw the initial welcome screen and any saved recent chats on page load.
 render();
 fetchSettingsData()
-  .then((data) => updateProviderLabels(data.settings.provider, {
-    providerStatus,
-    providerLabel,
-    composerDisclaimer
-  }))
+  .then((data) => {
+    const settings = data.settings;
+
+    const selectedModel = getSelectedModel(settings);
+
+    updateModelLabel(selectedModel, modelLabel);
+
+    const selectedProvider = getSelectedProvider(settings);
+
+    updateProviderLabels(selectedProvider, {
+      providerStatus,
+      providerLabel,
+      composerDisclaimer
+    });
+  })
   .catch(() => showNotice('Agent settings are unavailable. Start or restart the backend and refresh this page.'));
