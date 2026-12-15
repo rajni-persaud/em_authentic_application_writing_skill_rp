@@ -19,13 +19,12 @@ from backend.features.writing_coaches.prompt_registry import load_system_prompt
 from backend.core.schemas import ChatRequest, ChatResponse
 from backend.core.settings_store import (
     ModelConfig,
-    ProviderConfig,
-    get_provider_api_key,
     load_settings,
     save_settings,
-    update_session_api_keys,
 )
+
 from backend.features.settings.routes import router as settings_router
+from backend.features.providers.routes import router as providers_router
 
 logger = logging.getLogger(__name__)
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "front-end"
@@ -37,6 +36,7 @@ app = FastAPI(
 )
 
 app.include_router(settings_router)
+app.include_router(providers_router)
 
 @app.get("/health")
 async def health_check() -> dict[str, str]:
@@ -51,48 +51,6 @@ async def agent_settings_page() -> FileResponse:
 
     return FileResponse(FRONTEND_DIR / "agent_settings.html")
 
-@app.post("/api/providers", status_code=201)
-async def add_provider(provider: ProviderConfig) -> dict[str, object]:
-    """Immediately add and persist a new AI provider."""
-
-    allowed_types = {
-        "ollama",
-        "openai",
-        "anthropic",
-        "google",
-        "openrouter",
-    }
-
-    if provider.provider_type not in allowed_types:
-        raise HTTPException(
-            status_code=400,
-            detail="Unsupported provider type.",
-        )
-
-    settings = load_settings()
-
-    if any(item.id == provider.id for item in settings.providers):
-        raise HTTPException(
-            status_code=409,
-            detail="A provider with this ID already exists.",
-        )
-
-    settings.providers.append(provider)
-
-    save_settings(settings)
-
-    provider_api_keys_configured = {
-        item.id: bool(
-            get_provider_api_key(item.id, item.api_key_env)
-        )
-        for item in settings.providers
-    }
-
-    return {
-        "provider": provider.model_dump(mode="json"),
-        "provider_api_keys_configured": provider_api_keys_configured,
-        "message": "Provider added successfully.",
-    }
 
 @app.post("/api/models", status_code=201)
 async def add_model(model: ModelConfig) -> dict[str, object]:
@@ -136,148 +94,6 @@ async def add_model(model: ModelConfig) -> dict[str, object]:
     return {
         "model": model.model_dump(mode="json"),
         "message": "Model added successfully.",
-    }
-
-@app.patch("/api/providers/{provider_id}")
-async def update_provider(
-    provider_id: str,
-    enabled: bool = Body(..., embed=True),
-) -> dict[str, object]:
-    """Enable or disable a provider and immediately persist the change."""
-
-    settings = load_settings()
-
-    provider = next(
-        (item for item in settings.providers if item.id == provider_id),
-        None,
-    )
-
-    if provider is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Provider not found.",
-        )
-
-    provider.enabled = enabled
-
-    # Clear the active model if it belongs to a provider being disabled.
-    if not enabled:
-        selected_model = next(
-            (
-                model for model in settings.models
-                if model.id == settings.selected_model_id
-            ),
-            None,
-        )
-
-        if selected_model and selected_model.provider_id == provider_id:
-            settings.selected_model_id = None
-
-    save_settings(settings)
-
-    return {
-        "provider": provider.model_dump(mode="json"),
-        "selected_model_id": settings.selected_model_id,
-        "message": "Provider status updated successfully.",
-    }
-
-
-
-@app.put("/api/providers/{provider_id}")
-async def edit_provider(
-    provider_id: str,
-    updated_provider: ProviderConfig,
-) -> dict[str, object]:
-    """Edit and immediately persist an existing provider."""
-
-    allowed_types = {
-        "ollama",
-        "openai",
-        "anthropic",
-        "google",
-        "openrouter",
-    }
-
-    if updated_provider.provider_type not in allowed_types:
-        raise HTTPException(
-            status_code=400,
-            detail="Unsupported provider type.",
-        )
-
-    if updated_provider.id != provider_id:
-        raise HTTPException(
-            status_code=400,
-            detail="Provider ID cannot be changed.",
-        )
-
-    settings = load_settings()
-
-    provider = next(
-        (item for item in settings.providers if item.id == provider_id),
-        None,
-    )
-
-    if provider is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Provider not found.",
-        )
-
-    provider.name = updated_provider.name
-    provider.provider_type = updated_provider.provider_type
-    provider.base_url = updated_provider.base_url
-    provider.api_key_required = updated_provider.api_key_required
-    provider.api_key_env = updated_provider.api_key_env
-
-    save_settings(settings)
-
-    return {
-        "provider": provider.model_dump(mode="json"),
-        "message": "Provider updated successfully.",
-    }
-
-
-
-@app.delete("/api/providers/{provider_id}")
-async def delete_provider(provider_id: str) -> dict[str, object]:
-    """Delete a provider that has no registered models."""
-
-    settings = load_settings()
-
-    provider = next(
-        (item for item in settings.providers if item.id == provider_id),
-        None,
-    )
-
-    if provider is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Provider not found.",
-        )
-
-    associated_models = [
-        model for model in settings.models
-        if model.provider_id == provider_id
-    ]
-
-    if associated_models:
-        raise HTTPException(
-            status_code=409,
-            detail="Delete this provider's models before deleting the provider.",
-        )
-
-    settings.providers = [
-        item for item in settings.providers
-        if item.id != provider_id
-    ]
-
-    save_settings(settings)
-
-    update_session_api_keys(forget=[provider_id])
-
-    return {
-        "message": "Provider deleted successfully.",
-        "provider_id": provider_id,
     }
 
 
