@@ -16,17 +16,16 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.core.agent_runtime import generate_reply
 from backend.features.writing_coaches.prompt_registry import load_system_prompt
-from backend.core.schemas import ChatRequest, ChatResponse, WritingMode
+from backend.core.schemas import ChatRequest, ChatResponse
 from backend.core.settings_store import (
-    LocalSettings,
     ModelConfig,
     ProviderConfig,
-    SettingsUpdate,
     get_provider_api_key,
     load_settings,
     save_settings,
     update_session_api_keys,
 )
+from backend.features.settings.routes import router as settings_router
 
 logger = logging.getLogger(__name__)
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "front-end"
@@ -37,6 +36,7 @@ app = FastAPI(
     version="0.2.0",
 )
 
+app.include_router(settings_router)
 
 @app.get("/health")
 async def health_check() -> dict[str, str]:
@@ -50,79 +50,6 @@ async def agent_settings_page() -> FileResponse:
     """Serve the dedicated settings page from the front-end directory."""
 
     return FileResponse(FRONTEND_DIR / "agent_settings.html")
-
-@app.get("/api/settings")
-async def get_settings() -> dict[str, object]:
-    """Return provider/model settings and the built-in writing prompts."""
-
-    settings = load_settings()
-    defaults = {mode.value: load_system_prompt(mode) for mode in WritingMode}
-
-    provider_api_keys_configured = {
-        provider.id: bool(
-            get_provider_api_key(
-                provider.id,
-                provider.api_key_env,
-            )
-        )
-        for provider in settings.providers
-    }
-
-    return {
-        "settings": settings.model_dump(mode="json"),
-        "default_prompts": defaults,
-        "provider_api_keys_configured": provider_api_keys_configured,
-        "openai_api_key_configured": provider_api_keys_configured.get("openai", False),
-    }
-
-@app.put("/api/settings")
-async def update_settings(request: SettingsUpdate) -> dict[str, object]:
-    """Validate and save provider, model, and prompt selections."""
-
-    persistent_data = request.model_dump(
-        exclude={
-            "provider_api_keys",
-            "forget_provider_api_keys",
-            "openai_api_key",
-            "forget_openai_api_key",
-        },
-    )
-
-    settings = LocalSettings.model_validate(persistent_data)
-    save_settings(settings)
-
-    # Keep provider API keys in memory only, never in the JSON settings file.
-    session_keys = dict(request.provider_api_keys)
-    providers_to_forget = list(request.forget_provider_api_keys)
-
-    # Temporarily support the legacy OpenAI frontend fields.
-    if request.openai_api_key:
-        session_keys["openai"] = request.openai_api_key
-
-    if request.forget_openai_api_key:
-        providers_to_forget.append("openai")
-
-    update_session_api_keys(
-        keys=session_keys,
-        forget=providers_to_forget,
-    )
-
-    provider_api_keys_configured = {
-        provider.id: bool(
-            get_provider_api_key(
-                provider.id,
-                provider.api_key_env,
-            )
-        )
-        for provider in settings.providers
-    }
-
-    return {
-        "settings": settings.model_dump(mode="json"),
-        "provider_api_keys_configured": provider_api_keys_configured,
-        "openai_api_key_configured": provider_api_keys_configured.get("openai", False),
-        "message": "Settings saved on this computer.",
-    }
 
 @app.post("/api/providers", status_code=201)
 async def add_provider(provider: ProviderConfig) -> dict[str, object]:
