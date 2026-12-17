@@ -1,0 +1,340 @@
+/* Configuration controls use the same visual language as the chat mode dialog. */
+.settings-button,
+.secondary-button,
+.primary-button {
+    border: 1px solid #deddd6;
+    border-radius: 10px;
+    background: white;
+    color: #4f6258;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.settings-button {
+    padding: 8px 11px;
+}
+
+.settings-button {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.settings-button:hover,
+.secondary-button:hover {
+    border-color: #b8c9bd;
+    background: #f8fbf8;
+}
+
+/* Dedicated settings page: center the content and give it a quiet, light
+   backdrop so the form reads as a focused workspace separate from chat. */
+.settings-page-shell {
+    width: 100%;
+    min-height: 100vh;
+    padding: 30px 18px 56px;
+    background: radial-gradient(ellipse at 50% 0, #edf2ee 0, #f7f7f5 46%, #f7f7f5 100%);
+}
+
+.settings-page-top {
+    display: flex;
+    width: min(100%, 900px);
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 auto 17px;
+}
+
+.settings-back-link {
+    color: #526c5f;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.settings-back-link:hover {
+    color: var(--accent-dark);
+    text-decoration: underline;
+}
+
+.settings-local-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #777873;
+    font-size: 10px;
+}
+
+.settings-local-label .status-dot {
+    width: 6px;
+    height: 6px;
+}
+
+.settings-dialog {
+    width: min(100%, 900px);
+    max-height: none;
+    overflow: visible;
+    margin: 0 auto;
+    padding: 34px 42px 30px;
+    border: 1px solid #e7eae5;
+    border-radius: 22px;
+    background: white;
+    box-shadow: 0 18px 55px rgb(32 45 38 / 8%);
+}
+
+.settings-page-card {
+    animation: none;
+}
+
+.settings-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.settings-header h1 {
+    margin: 0;
+    font-size: clamp(29px, 4vw, 36px);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -1.2px;
+}
+
+.settings-intro {
+    max-width: 680px;
+    margin: 11px 0 22px;
+    color: #73776f;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* Each settings group uses the same spacing and divider to make the long form
+   easy to scan from provider setup through prompts, tools, and skills. */
+.settings-section {
+    padding: 24px 0;
+    border-top: 1px solid #eceeea;
+}
+
+.settings-section h2 {
+    margin: 0 0 14px;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -.2px;
+}
+
+.settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 0 0 14px;
+    color: #4f554f;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.settings-field input,
+.settings-field select,
+.settings-field textarea,
+.prompt-editor {
+    width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid #dfe4de;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font: 13px/1.55 ui-sans-serif, system-ui, sans-serif;
+}
+
+.settings-field input:focus,
+.settings-field select:focus,
+.settings-field textarea:focus,
+.prompt-editor:focus {
+    border-color: #9fb7a8;
+    outline: 3px solid rgb(65 103 91 / 9%);
+}
+
+.settings-field textarea,
+.prompt-editor {
+    resize: vertical;
+}
+
+.settings-help {
+    margin: 6px 0 12px;
+    color: #777d75;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.settings-help code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: #f0efeb;
+    color: #585951;
+}
+
+.settings-warning {
+    margin: 4px 0 14px;
+    padding: 12px 14px;
+    border: 1px solid #ead7b6;
+    border-radius: 10px;
+    background: #fff9ed;
+    color: #735d36;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.settings-check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 10px 0;
+    color: #4f554f;
+    font-size: 12px;
+}
+
+.settings-check input,
+.settings-option input {
+    accent-color: var(--accent);
+}
+
+.prompt-editor {
+    min-height: 340px;
+    margin: 8px 0 10px;
+    padding: 14px;
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.settings-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.settings-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 13px;
+    border: 1px solid #e6e9e4;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.settings-option input {
+    margin-top: 2px;
+}
+
+.settings-option-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.settings-option-copy strong {
+    color: #383e39;
+    font-size: 13px;
+}
+
+.settings-option-copy small {
+    color: #777d75;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.skill-create {
+    margin-top: 16px;
+    border: 1px solid #e6e9e4;
+    border-radius: 12px;
+    background: #fbfcfa;
+}
+
+.skill-create summary {
+    padding: 13px 14px;
+    color: #426456;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.skill-create-fields {
+    padding: 8px 14px 15px;
+}
+
+.skill-form-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.skill-option {
+    align-items: flex-start;
+}
+
+.skill-option .settings-option-copy {
+    flex: 1;
+}
+
+.delete-skill-button,
+.edit-skill-button {
+    padding: 5px 8px;
+    border: 1px solid #e4e5df;
+    border-radius: 7px;
+    background: white;
+    color: #58685e;
+    cursor: pointer;
+    font-size: 9px;
+}
+
+.delete-skill-button {
+    border-color: #ead7d3;
+    background: #fffafa;
+    color: #895d55;
+}
+
+.secondary-button {
+    padding: 8px 10px;
+}
+
+.primary-button {
+    padding: 10px 15px;
+    border-color: var(--accent);
+    background: var(--accent);
+    color: white;
+}
+
+.primary-button:hover {
+    background: var(--accent-dark);
+}
+
+/* Keep save feedback and the primary action visible near the bottom of the
+   viewport while users scroll through a long prompt or skills list. */
+.settings-actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 -42px -30px;
+    padding: 16px 42px;
+    border-top: 1px solid #e9ece7;
+    border-radius: 0 0 22px 22px;
+    background: rgb(255 255 255 / 96%);
+}
+
+.settings-save-status {
+    color: #68796f;
+    font-size: 12px;
+}
+
+.settings-save-status.error {
+    color: #a44f45;
+}

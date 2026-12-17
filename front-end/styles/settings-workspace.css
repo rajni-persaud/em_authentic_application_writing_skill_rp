@@ -1,0 +1,305 @@
+/* ========================================
+   Settings workspace layout
+======================================== */
+
+.settings-page-shell {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 48px;
+}
+
+.settings-layout {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+/* Sidebar */
+
+.settings-sidebar {
+    background: #ffffff;
+    border: 1px solid #e8e9e3;
+    border-radius: 18px;
+    padding: 24px 18px;
+}
+
+.settings-sidebar-header {
+    padding: 4px 8px 24px;
+}
+
+.settings-sidebar-header h1 {
+    margin: 8px 0;
+    font-size: 25px;
+}
+
+.settings-sidebar-header>p:last-child {
+    color: #777a70;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.settings-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.settings-nav-item {
+    width: 100%;
+    padding: 13px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #55594f;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.settings-nav-item:hover {
+    background: #f3f5ef;
+}
+
+.settings-nav-item.active {
+    background: #eaf0e5;
+    color: #365b3d;
+    font-weight: 600;
+}
+
+/* Main content */
+
+.settings-content {
+    min-width: 0;
+}
+
+.settings-panel {
+    background: #ffffff;
+    border: 1px solid #e8e9e3;
+    border-radius: 18px;
+    padding: 30px;
+}
+
+.settings-panel[hidden] {
+    display: none;
+}
+
+.settings-panel-header {
+    padding-bottom: 22px;
+}
+
+.settings-panel-header h2 {
+    margin: 8px 0;
+    font-size: 25px;
+}
+
+.settings-panel-header .settings-intro {
+    margin-bottom: 0;
+}
+
+.settings-panel .settings-section:first-of-type {
+    margin-top: 0;
+}
+
+/* Save area */
+
+.settings-save-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 20px;
+    padding: 16px 20px;
+    background: #ffffff;
+    border: 1px solid #e8e9e3;
+    border-radius: 14px;
+}
+
+/* Registered provider and model cards */
+.settings-list-item {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 16px;
+    border: 1px solid #e8e9e3;
+    border-radius: 12px;
+    background: #fbfcfa;
+}
+
+.settings-list-item strong {
+    color: var(--ink);
+    font-size: 13px;
+}
+
+.settings-list-item span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.settings-list-item input[type="password"] {
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #dfe4de;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.settings-list-item label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+
+
+/* Enable/disable switches for providers and models */
+
+.settings-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-left: auto;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.settings-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.settings-toggle-track {
+    position: relative;
+    display: inline-block;
+    width: 42px;
+    height: 23px;
+    border-radius: 20px;
+    background: #c9ceca;
+    transition: background 0.2s ease;
+}
+
+.settings-toggle-track::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.2s ease;
+}
+
+.settings-toggle input:checked+.settings-toggle-track {
+    background: #648b62;
+}
+
+.settings-toggle input:checked+.settings-toggle-track::before {
+    transform: translateX(19px);
+}
+
+.settings-toggle input:focus-visible+.settings-toggle-track {
+    outline: 2px solid #648b62;
+    outline-offset: 3px;
+}
+
+.settings-toggle input:disabled+.settings-toggle-track {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.settings-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+
+/* ========================================
+   Providers and Models dashboard
+======================================== */
+
+.settings-workspace {
+    margin-top: 24px;
+    padding: 22px;
+    background: #fbfcfa;
+    border: 1px solid #e8e9e3;
+    border-radius: 14px;
+}
+
+.settings-workspace-header {
+    margin-bottom: 20px;
+}
+
+.settings-workspace-header h3 {
+    margin: 0 0 6px;
+    font-size: 19px;
+}
+
+.settings-workspace-header .settings-help {
+    margin: 0;
+}
+
+/* Workspace tabs */
+
+.settings-tabs {
+    display: flex;
+    gap: 24px;
+    border-bottom: 1px solid #e5e8e1;
+    margin-bottom: 22px;
+}
+
+.settings-tab {
+    position: relative;
+    padding: 12px 4px;
+    border: 0;
+    background: transparent;
+    color: #777a70;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.settings-tab.active {
+    color: #365b3d;
+    font-weight: 600;
+}
+
+.settings-tab.active::after {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: #648b62;
+    content: "";
+}
+
+.settings-tab-panel[hidden] {
+    display: none !important;
+}
+
+/* Tab toolbar */
+
+.settings-tab-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.settings-tab-toolbar .settings-help {
+    margin: 0;
+}

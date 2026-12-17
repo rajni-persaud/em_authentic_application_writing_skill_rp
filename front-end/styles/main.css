@@ -1,0 +1,117 @@
+/**
+ * File: main.css
+ *
+ * Purpose:
+ * Provides the shared visual foundation for the application.
+ *
+ * Responsibilities:
+ * - Define global design tokens.
+ * - Establish consistent base styles.
+ * - Provide shared accessibility and utility styles.
+ *
+ * Feature-specific styles are maintained in separate stylesheets.
+ */
+
+
+@import url("./chat.css");
+@import url("./modals.css");
+@import url("./settings.css");
+@import url("./providers.css");
+@import url("./models.css");
+@import url("./settings-workspace.css");
+@import url("./responsive.css");
+
+/* Shared design tokens. */
+:root {
+    color-scheme: light;
+    --paper: #fbfaf8;
+    --sidebar: #f3f1ec;
+    --ink: #20211f;
+    --muted: #777873;
+    --soft: #a2a39c;
+    --line: #e8e6e1;
+    --accent: #41675b;
+    --accent-dark: #315549;
+    --accent-light: #e5eee9;
+    --white: #fff;
+    --shadow: 0 24px 80px rgb(32 33 31 / 15%);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+
+/* Consistent element sizing. */
+* {
+    box-sizing: border-box;
+}
+
+/* Base page styles. */
+body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+}
+
+/* Shared control typography. */
+button,
+textarea {
+    font: inherit;
+}
+
+button {
+    color: inherit;
+}
+
+/* Visible keyboard focus indicators. */
+button:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+    outline: 3px solid #8cae9e;
+    outline-offset: 3px;
+}
+
+/* Shared utilities. */
+[hidden] {
+    display: none !important;
+}
+
+body.modal-open {
+    overflow: hidden;
+}
+
+/* Small transitions add feedback while respecting the reduced-motion setting below. */
+@keyframes rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(7px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}

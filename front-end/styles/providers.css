@@ -1,0 +1,35 @@
+/* Provider registration form buttons */
+.settings-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+/* Provider registration form */
+
+#providerFormContainer {
+  margin-top: 20px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #e5e8e1;
+  border-radius: 12px;
+}
+
+#providerFormContainer[hidden] {
+  display: none !important;
+}
+
+#providerFormContainer h3 {
+  margin-top: 0;
+}
+
+.settings-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
