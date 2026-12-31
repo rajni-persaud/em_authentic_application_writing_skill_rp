@@ -35,9 +35,9 @@
 }
 
 #providerFormContainer {
-  border-color: #e2e9e3;
-  border-radius: 14px;
-  background: #fbfcfb;
+  border-color: #e4e4e4;
+  border-radius: 11px;
+  background: #fff;
 }
 
 .settings-form-actions { gap: 9px; }

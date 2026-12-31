@@ -24,23 +24,23 @@
 /* Shared design tokens. */
 :root {
     color-scheme: light;
-    --paper: #ffffff;
-    --sidebar: #f7f8f6;
-    --ink: #252824;
-    --muted: #6d746e;
-    --soft: #929a93;
-    --line: #e7ebe7;
-    --border: #e1e7e1;
-    --surface: #f5f7f4;
-    --accent: #477565;
-    --accent-dark: #365f51;
-    --accent-light: #eaf2ed;
+    --paper: #fff;
+    --sidebar: #f7f7f7;
+    --ink: #202123;
+    --muted: #686a6d;
+    --soft: #8b8d90;
+    --line: #e8e8e8;
+    --border: #dedede;
+    --surface: #f3f3f3;
+    --accent: #45474a;
+    --accent-dark: #252628;
+    --accent-light: #f0f0f0;
     --white: #fff;
-    --shadow: 0 24px 80px rgb(30 43 35 / 14%);
+    --shadow: 0 20px 60px rgb(0 0 0 / 12%);
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 18px;
-    --radius-xl: 24px;
+    --radius-xl: 20px;
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -69,11 +69,11 @@ body {
 input,
 select,
 textarea {
-    accent-color: var(--accent);
+    accent-color: #4b4d50;
 }
 
 ::selection {
-    background: #d9e9df;
+    background: #e5e5e5;
     color: var(--ink);
 }
 
@@ -91,7 +91,7 @@ button {
 button:focus-visible,
 textarea:focus-visible,
 a:focus-visible {
-    outline: 3px solid #86ad99;
+    outline: 3px solid #8b8d90;
     outline-offset: 3px;
 }
 
