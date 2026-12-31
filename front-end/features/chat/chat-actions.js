@@ -200,3 +200,19 @@ export function toggleChatPin(chat, {
   // Refresh the sidebar to update the Pinned and Recent sections.
   refreshHistory();
 }
+
+/** Archive or restore a conversation and persist the change. */
+export function toggleChatArchive(chat, {
+  chats,
+  persistChats,
+  STORAGE_KEY,
+  refreshHistory,
+  isActive,
+  clearActiveChat
+}) {
+  chat.archived = !chat.archived;
+  if (chat.archived) chat.pinned = false;
+  persistChats(chats, STORAGE_KEY);
+  if (chat.archived && isActive(chat.id)) clearActiveChat();
+  refreshHistory();
+}

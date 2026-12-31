@@ -25,6 +25,9 @@ export function renderChatHistory({
     startChatRename,
     openDeleteDialog,
     onToggleChatPin,
+    onToggleChatArchive,
+    showArchived,
+    onShowArchived,
     onSelectChat
 }) {
     // Recreate the sidebar buttons from current chat state. Each button switches
@@ -32,7 +35,15 @@ export function renderChatHistory({
     historyEl.replaceChildren();
     const searchTerm = chatSearchInput.value.trim().toLowerCase();
 
-    const visibleChats = chats.filter((chat) => {
+    const viewButton = document.createElement('button');
+    viewButton.type = 'button';
+    viewButton.className = 'history-view-toggle';
+    viewButton.textContent = showArchived ? '← All chats' : 'Archived chats';
+    viewButton.setAttribute('aria-pressed', String(showArchived));
+    viewButton.addEventListener('click', () => onShowArchived(!showArchived));
+    historyEl.append(viewButton);
+
+    const visibleChats = chats.filter((chat) => Boolean(chat.archived) === showArchived).filter((chat) => {
         const title = chat.title || MODES[chat.mode].label;
         return title.toLowerCase().includes(searchTerm);
     });
@@ -42,7 +53,7 @@ export function renderChatHistory({
         empty.className = 'history-empty';
         empty.textContent = searchTerm
             ? 'No matching conversations found.'
-            : 'Your new conversations will appear here.';
+            : (showArchived ? 'No archived conversations.' : 'Your new conversations will appear here.');
         historyEl.append(empty);
         return;
     }
@@ -55,7 +66,7 @@ export function renderChatHistory({
 
     for (const chat of sortedChats) {
 
-        const section = chat.pinned ? 'Pinned' : 'Recent';
+        const section = showArchived ? 'Archived' : (chat.pinned ? 'Pinned' : 'Recent');
 
         // Add a heading whenever we move into a different section.
         if (section !== currentSection) {
@@ -100,11 +111,11 @@ export function renderChatHistory({
         dropdown.hidden = true;
 
         const menuItems = [
-            {
+            ...(!showArchived ? [{
                 action: 'pin',
                 label: chat.pinned ? 'Unpin chat' : 'Pin chat',
                 icon: '<svg viewBox="0 0 24 24"><path d="M16 3.5 20.5 8l-4 1-4 4-1 4-4-4 4-1 4-4 1-4.5Z"/><path d="m10 14-6 6"/></svg>'
-            },
+            }] : []),
             {
                 action: 'rename',
                 label: 'Rename',
@@ -112,7 +123,7 @@ export function renderChatHistory({
             },
             {
                 action: 'archive',
-                label: 'Archive',
+                label: showArchived ? 'Unarchive' : 'Archive',
                 icon: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>'
             },
             {
@@ -143,6 +154,12 @@ export function renderChatHistory({
                     menuButton.setAttribute('aria-expanded', 'false');
 
                     onToggleChatPin(chat);
+                }
+
+                else if (item.action === 'archive') {
+                    dropdown.hidden = true;
+                    menuButton.setAttribute('aria-expanded', 'false');
+                    onToggleChatArchive(chat);
                 }
 
                 else if (item.action === 'delete') {

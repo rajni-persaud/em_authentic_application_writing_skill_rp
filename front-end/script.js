@@ -27,7 +27,8 @@ import {
   startChatRename as startChatRenameModule,
   setupDeleteDialog,
   updateChatTitle,
-  toggleChatPin as toggleChatPinModule
+  toggleChatPin as toggleChatPinModule,
+  toggleChatArchive as toggleChatArchiveModule
 } from './features/chat/chat-actions.js';
 import {
   requestAssistantReply as requestAssistantReplyModule
@@ -82,6 +83,7 @@ const closeDeleteModalButton = document.querySelector('#closeDeleteModal');
 // it survives a page refresh on this browser, but there is no server database.
 let chats = readChats(STORAGE_KEY, MODES);
 let activeChatId = null;
+let showArchivedChats = false;
 let returnFocusTo = null;
 // A set supports an in-flight request per chat and lets the UI show its
 // "Thinking…" state without adding that temporary text to the real history.
@@ -162,6 +164,20 @@ function toggleChatPin(chat) {
   });
 }
 
+function toggleChatArchive(chat) {
+  toggleChatArchiveModule(chat, {
+    chats,
+    persistChats,
+    STORAGE_KEY,
+    refreshHistory: renderHistory,
+    isActive: (chatId) => activeChatId === chatId,
+    clearActiveChat: () => {
+      activeChatId = null;
+      render();
+    }
+  });
+}
+
 function renderHistory() {
   renderChatHistory({
     chats,
@@ -177,6 +193,12 @@ function renderHistory() {
     startChatRename,
     openDeleteDialog,
     onToggleChatPin: toggleChatPin,
+    onToggleChatArchive: toggleChatArchive,
+    showArchived: showArchivedChats,
+    onShowArchived: (show) => {
+      showArchivedChats = show;
+      renderHistory();
+    },
     onSelectChat: (chatId) => {
       activeChatId = chatId;
       render();
