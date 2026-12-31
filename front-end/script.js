@@ -224,7 +224,8 @@ function render() {
       conversationEl,
       sendingChatIds,
       marked,
-      DOMPurify
+      DOMPurify,
+      showNotice
     });
   } else {
     selectedModeEl.textContent = '';

@@ -12,7 +12,7 @@
  * @param {string} content - The message text.
  * @param {Object} elements - Required display elements and rendering libraries.
  */
-export function appendMessage(role, content, { messagesEl, marked, DOMPurify }) {
+export function appendMessage(role, content, { messagesEl, marked, DOMPurify, showNotice, copyable = true }) {
   const row = document.createElement('div');
   row.className = `message-row ${role}`;
 
@@ -23,6 +23,9 @@ export function appendMessage(role, content, { messagesEl, marked, DOMPurify }) 
     avatar.textContent = 'v';
     row.append(avatar);
   }
+
+  const body = document.createElement('div');
+  body.className = 'message-body';
 
   const text = document.createElement('div');
   text.className = 'message-content';
@@ -36,8 +39,50 @@ export function appendMessage(role, content, { messagesEl, marked, DOMPurify }) 
     text.textContent = content;
   }
 
-  row.append(text);
+  body.append(text);
+
+  if (copyable) {
+    const copyButton = document.createElement('button');
+    copyButton.className = 'message-copy-button';
+    copyButton.type = 'button';
+    copyButton.setAttribute('aria-label', 'Copy message');
+    copyButton.title = 'Copy message';
+    copyButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>';
+    copyButton.addEventListener('click', async () => {
+      try {
+        await copyText(content);
+        showNotice?.('Message copied');
+      } catch {
+        showNotice?.('Could not copy message. Check your browser clipboard permissions.');
+      }
+    });
+    body.append(copyButton);
+  }
+
+  row.append(body);
   messagesEl.append(row);
+}
+
+async function copyText(content) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(content);
+    return;
+  }
+
+  const input = document.createElement('textarea');
+  input.value = content;
+  input.setAttribute('readonly', '');
+  input.style.position = 'fixed';
+  input.style.opacity = '0';
+  document.body.append(input);
+  let copied = false;
+  try {
+    input.select();
+    copied = document.execCommand('copy');
+  } finally {
+    input.remove();
+  }
+  if (!copied) throw new Error('Clipboard copy failed');
 }
 
 /**
@@ -54,7 +99,8 @@ export function renderMessages(chat, {
   conversationEl,
   sendingChatIds,
   marked,
-  DOMPurify
+  DOMPurify,
+  showNotice
 }) {
   messagesEl.replaceChildren();
 
@@ -62,7 +108,8 @@ export function renderMessages(chat, {
     appendMessage(message.role, message.content, {
       messagesEl,
       marked,
-      DOMPurify
+      DOMPurify,
+      showNotice
     });
   }
 
@@ -70,7 +117,9 @@ export function renderMessages(chat, {
     appendMessage('assistant', 'Thinking…', {
       messagesEl,
       marked,
-      DOMPurify
+      DOMPurify,
+      showNotice,
+      copyable: false
     });
   }
 

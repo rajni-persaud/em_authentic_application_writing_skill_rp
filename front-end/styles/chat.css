@@ -580,6 +580,18 @@ h1 {
     justify-content: flex-end;
 }
 
+.message-body {
+    display: flex;
+    min-width: 0;
+    max-width: min(82%, 600px);
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.message-row.user .message-body {
+    align-items: flex-end;
+}
+
 .message-avatar {
     display: grid;
     width: 29px;
@@ -593,7 +605,7 @@ h1 {
 }
 
 .message-content {
-    max-width: min(82%, 600px);
+    max-width: 100%;
     color: #353631;
     font-size: 14px;
     line-height: 1.7;
@@ -606,6 +618,49 @@ h1 {
     border: 1px solid #e7e7e2;
     border-radius: 17px 17px 4px 17px;
     background: #f0f0eb;
+}
+
+.message-copy-button {
+    display: inline-flex;
+    width: 30px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    margin: 3px 0 0 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #777873;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .15s, background .15s, color .15s;
+}
+
+.message-row:hover .message-copy-button,
+.message-copy-button:focus-visible {
+    opacity: 1;
+}
+
+.message-copy-button:hover {
+    background: #eeede8;
+    color: var(--ink);
+}
+
+.message-copy-button svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@media (hover: none) {
+    .message-copy-button {
+        opacity: 1;
+    }
 }
 
 .preview-message {
