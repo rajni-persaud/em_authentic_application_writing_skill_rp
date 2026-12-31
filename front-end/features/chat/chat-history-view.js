@@ -35,13 +35,29 @@ export function renderChatHistory({
     historyEl.replaceChildren();
     const searchTerm = chatSearchInput.value.trim().toLowerCase();
 
-    const viewButton = document.createElement('button');
-    viewButton.type = 'button';
-    viewButton.className = 'history-view-toggle';
-    viewButton.textContent = showArchived ? '← All chats' : 'Archived chats';
-    viewButton.setAttribute('aria-pressed', String(showArchived));
-    viewButton.addEventListener('click', () => onShowArchived(!showArchived));
-    historyEl.append(viewButton);
+    const archivedChatCount = chats.filter((chat) => chat.archived).length;
+    if (showArchived || archivedChatCount > 0) {
+        const viewButton = document.createElement('button');
+        viewButton.type = 'button';
+        viewButton.className = 'history-view-toggle';
+        viewButton.setAttribute('aria-pressed', String(showArchived));
+        viewButton.addEventListener('click', () => onShowArchived(!showArchived));
+
+        if (showArchived) {
+            viewButton.textContent = '← All chats';
+        } else {
+            const archiveIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            archiveIcon.setAttribute('viewBox', '0 0 24 24');
+            archiveIcon.setAttribute('aria-hidden', 'true');
+            archiveIcon.innerHTML = '<rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10h14V9M10 13h4"></path>';
+
+            const label = document.createElement('span');
+            label.textContent = 'Archived chats';
+            viewButton.append(archiveIcon, label);
+        }
+
+        historyEl.append(viewButton);
+    }
 
     const visibleChats = chats.filter((chat) => Boolean(chat.archived) === showArchived).filter((chat) => {
         const title = chat.title || MODES[chat.mode].label;
