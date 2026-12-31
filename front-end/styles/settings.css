@@ -338,3 +338,55 @@
 .settings-save-status.error {
     color: #a44f45;
 }
+
+/* Shared settings form system */
+.settings-page-shell {
+    background: #f7f9f7;
+}
+.settings-page-top { width: min(100%, 1120px); margin-bottom: 20px; }
+.settings-back-link { color: #426d59; transition: color .16s ease; }
+.settings-dialog {
+    border-color: var(--line);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 16px 48px rgb(37 52 42 / 7%);
+}
+.settings-header h1 { letter-spacing: -1.3px; }
+.settings-intro, .settings-help { color: #68736b; }
+.settings-section { border-top-color: var(--line); }
+.settings-section h2 { color: #2f3831; }
+.settings-field { color: #465148; font-size: 13px; gap: 8px; }
+.settings-field input,
+.settings-field select,
+.settings-field textarea,
+.prompt-editor {
+    border-color: #dfe6e0;
+    border-radius: 11px;
+    background: #fff;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+.settings-field input:hover,
+.settings-field select:hover,
+.settings-field textarea:hover,
+.prompt-editor:hover { border-color: #cbd8ce; }
+.settings-field input:focus,
+.settings-field select:focus,
+.settings-field textarea:focus,
+.prompt-editor:focus {
+    border-color: #91b19e;
+    outline: 0;
+    box-shadow: 0 0 0 3px rgb(71 117 101 / 11%);
+}
+.settings-option { border-color: #e5ebe6; border-radius: 12px; transition: border-color .16s ease, background .16s ease; }
+.settings-option:hover { border-color: #cddbd1; background: #fbfdfb; }
+.settings-actions { border-top-color: var(--line); }
+.settings-button, .secondary-button, .primary-button {
+    min-height: 38px;
+    border-radius: 10px;
+    font-size: 12px;
+    transition: color .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.secondary-button { border-color: #dfe6e0; color: #45564b; }
+.primary-button { box-shadow: 0 2px 5px rgb(54 95 81 / 14%); }
+.primary-button:hover { box-shadow: 0 4px 10px rgb(54 95 81 / 18%); }
+.skill-create { border-color: #e2e9e3; border-radius: 13px; background: #fafcfb; }
+.skill-create summary { color: #3e7059; }

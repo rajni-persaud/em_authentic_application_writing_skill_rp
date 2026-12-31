@@ -24,17 +24,29 @@
 /* Shared design tokens. */
 :root {
     color-scheme: light;
-    --paper: #fbfaf8;
-    --sidebar: #f3f1ec;
-    --ink: #20211f;
-    --muted: #777873;
-    --soft: #a2a39c;
-    --line: #e8e6e1;
-    --accent: #41675b;
-    --accent-dark: #315549;
-    --accent-light: #e5eee9;
+    --paper: #ffffff;
+    --sidebar: #f7f8f6;
+    --ink: #252824;
+    --muted: #6d746e;
+    --soft: #929a93;
+    --line: #e7ebe7;
+    --border: #e1e7e1;
+    --surface: #f5f7f4;
+    --accent: #477565;
+    --accent-dark: #365f51;
+    --accent-light: #eaf2ed;
     --white: #fff;
-    --shadow: 0 24px 80px rgb(32 33 31 / 15%);
+    --shadow: 0 24px 80px rgb(30 43 35 / 14%);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -54,6 +66,17 @@ body {
     color: var(--ink);
 }
 
+input,
+select,
+textarea {
+    accent-color: var(--accent);
+}
+
+::selection {
+    background: #d9e9df;
+    color: var(--ink);
+}
+
 /* Shared control typography. */
 button,
 textarea {
@@ -68,7 +91,7 @@ button {
 button:focus-visible,
 textarea:focus-visible,
 a:focus-visible {
-    outline: 3px solid #8cae9e;
+    outline: 3px solid #86ad99;
     outline-offset: 3px;
 }
 

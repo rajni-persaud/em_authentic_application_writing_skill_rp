@@ -9,3 +9,7 @@
 .settings-active-model h3 {
     margin-top: 0;
 }
+
+.settings-active-model {
+    border-top-color: var(--line);
+}
