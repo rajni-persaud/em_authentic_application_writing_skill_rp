@@ -948,7 +948,7 @@ h1 {
     width: 34px;
     height: 34px;
     border-radius: 9px;
-    background: #fff url("../../assets/logo.png") center / contain no-repeat;
+    background: #fff url("../assets/images/logo.png") center / contain no-repeat;
     color: transparent;
     font-size: 0;
     transform: none;
