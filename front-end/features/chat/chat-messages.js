@@ -63,6 +63,30 @@ export function appendMessage(role, content, { messagesEl, marked, DOMPurify, sh
   messagesEl.append(row);
 }
 
+/** Shows an accessible, animated waiting indicator outside the chat history. */
+function appendThinkingIndicator(messagesEl) {
+  const row = document.createElement('div');
+  row.className = 'message-row assistant thinking-row';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'message-avatar';
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.textContent = 'v';
+
+  const body = document.createElement('div');
+  body.className = 'message-body';
+
+  const indicator = document.createElement('div');
+  indicator.className = 'thinking-indicator';
+  indicator.setAttribute('role', 'status');
+  indicator.setAttribute('aria-label', 'Thinking');
+  indicator.innerHTML = '<span></span><span></span><span></span>';
+
+  body.append(indicator);
+  row.append(avatar, body);
+  messagesEl.append(row);
+}
+
 async function copyText(content) {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(content);
@@ -114,13 +138,7 @@ export function renderMessages(chat, {
   }
 
   if (sendingChatIds.has(chat.id)) {
-    appendMessage('assistant', 'Thinking…', {
-      messagesEl,
-      marked,
-      DOMPurify,
-      showNotice,
-      copyable: false
-    });
+    appendThinkingIndicator(messagesEl);
   }
 
   conversationEl.scrollTop = conversationEl.scrollHeight;

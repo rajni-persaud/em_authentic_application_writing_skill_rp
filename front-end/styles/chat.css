@@ -613,6 +613,47 @@ h1 {
     white-space: pre-wrap;
 }
 
+.thinking-indicator {
+    display: inline-flex;
+    min-width: 54px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 12px;
+    border: 1px solid #e7e7e2;
+    border-radius: 14px 14px 14px 4px;
+    background: #fff;
+}
+
+.thinking-indicator span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #85867f;
+    animation: thinking-pulse 1.2s ease-in-out infinite;
+}
+
+.thinking-indicator span:nth-child(2) {
+    animation-delay: .16s;
+}
+
+.thinking-indicator span:nth-child(3) {
+    animation-delay: .32s;
+}
+
+@keyframes thinking-pulse {
+    0%, 60%, 100% { opacity: .38; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .thinking-indicator span {
+        animation: none;
+        opacity: .75;
+    }
+}
+
 .message-row.user .message-content {
     padding: 11px 15px;
     border: 1px solid #e7e7e2;
